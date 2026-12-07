@@ -1,0 +1,13 @@
+{
+  "name": "ongil-tourapi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "한국관광공사 TourAPI 4.0 연계 여행 정보 서비스",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node server/server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
