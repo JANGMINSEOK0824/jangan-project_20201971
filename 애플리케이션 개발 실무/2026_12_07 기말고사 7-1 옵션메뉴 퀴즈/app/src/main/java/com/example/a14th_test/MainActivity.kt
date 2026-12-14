@@ -1,6 +1,8 @@
 package com.example.a14th_test
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
@@ -39,6 +41,8 @@ class MainActivity : AppCompatActivity(), View.OnClickListener {
     var operator = "+"
     var question = 0
     var select: Int = 0
+    var choiceValue = IntArray(3)   // 각 보기 버튼(1~3)에 들어있는 숫자
+    val handler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -106,8 +110,10 @@ class MainActivity : AppCompatActivity(), View.OnClickListener {
         ivObjResult0 = findViewById(R.id.imageViewResult0)
         ivObjResult = findViewById(R.id.imageViewResult)
 
-        // 문제 표시
+        // 문제 표시 (빈칸은 '?' 로)
+        handler.removeCallbacksAndMessages(null)
         ivObjA.setImageResource(number[partA])
+        ivObjB.setImageResource(R.drawable.op6)
         ivObjResult0.visibility = View.VISIBLE
 
         // 결과 (음수/한 자리/두 자리)
@@ -140,22 +146,27 @@ class MainActivity : AppCompatActivity(), View.OnClickListener {
         btnObjChoice[index]?.setBackgroundResource(btnNumber[partB])
         btnObjChoice[index2]?.setBackgroundResource(btnNumber[wrongAnswer1])
         btnObjChoice[index3]?.setBackgroundResource(btnNumber[wrongAnswer2])
+
+        // 버튼별 숫자 기억 (누른 숫자를 빈칸에 넣기 위해)
+        choiceValue[index] = partB
+        choiceValue[index2] = wrongAnswer1
+        choiceValue[index3] = wrongAnswer2
     }
 
-    // 보기 버튼 클릭 처리
+    // 보기 버튼 클릭 처리: 누른 숫자를 빈칸에 넣고 채점
     override fun onClick(view: View) {
-        when (view?.id) {
-            R.id.buttonChoice1 -> if (buttonChoice[select] == R.id.buttonChoice1)
-                Toast.makeText(applicationContext, "정답입니다", Toast.LENGTH_SHORT).show()
-            else Toast.makeText(applicationContext, "틀렸습니다", Toast.LENGTH_SHORT).show()
+        val pos = buttonChoice.indexOf(view.id)
+        if (pos < 0) return
 
-            R.id.buttonChoice2 -> if (buttonChoice[select] == R.id.buttonChoice2)
-                Toast.makeText(applicationContext, "정답입니다", Toast.LENGTH_SHORT).show()
-            else Toast.makeText(applicationContext, "틀렸습니다", Toast.LENGTH_SHORT).show()
+        handler.removeCallbacksAndMessages(null)
+        ivObjB.setImageResource(number[choiceValue[pos]])   // 빈칸(?)에 누른 숫자 표시
 
-            R.id.buttonChoice3 -> if (buttonChoice[select] == R.id.buttonChoice3)
-                Toast.makeText(applicationContext, "정답입니다", Toast.LENGTH_SHORT).show()
-            else Toast.makeText(applicationContext, "틀렸습니다", Toast.LENGTH_SHORT).show()
+        if (pos == select) {
+            Toast.makeText(applicationContext, "정답입니다", Toast.LENGTH_SHORT).show()
+            handler.postDelayed({ Calulate(operator) }, 1000)   // 1초 뒤 같은 연산으로 다음 문제
+        } else {
+            Toast.makeText(applicationContext, "틀렸습니다", Toast.LENGTH_SHORT).show()
+            handler.postDelayed({ ivObjB.setImageResource(R.drawable.op6) }, 1000)   // 1초 뒤 다시 '?'
         }
     }
 
