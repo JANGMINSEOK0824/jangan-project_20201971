@@ -197,7 +197,7 @@ function getChunkCoord(x, z)    // → { cx, cz }  반드시 Math.floor 사용
 | `updateZombies(dt)` | 좀비 추격 | 9 | 10 |
 | `updateHealthBar()` | 체력바 갱신 | 10 | — |
 
-Part 6 이전에는 `buildChunk` 대신 작은 고정 지형을 쓰지만, **블록 추가·삭제는 항상 `setBlock` / `removeBlock`을 거친다.** 그래야 Part 6·8에서 앞 코드를 갈아엎지 않는다.
+Part 6 이전에는 `buildChunk` 대신 작은 고정 지형을 쓰지만, **블록 추가·삭제는 항상 `setBlock` / `removeBlock`을 거친다.** 그래야 Part 6·8에서 앞 코드를 갈아엎지 않는다. 단, 지형 생성은 플레이어 변경이 아니므로 `blockMap`에 바로 넣는다.
 
 ---
 
@@ -223,13 +223,14 @@ const CONFIG = {
   EYE_HEIGHT: 1.6,          // 발바닥에서 눈까지의 높이 (블록)
   CAMERA_FOV_DEG: 75,       // 시야각 (도)
   SKY_COLOR: 0x87ceeb,      // 하늘색
-  GROUND_COLOR: 0x5fa83f,   // 평지 초록색
-  GROUND_SIZE: 64,          // 평지 한 변 길이 (블록)
-  LIGHT_INTENSITY: 3,       // 빛의 세기
+  GROUND_COLOR: 0x5fa83f,   // 잔디 블록 초록색
+  LIGHT_INTENSITY: 1.5,     // 사방에서 고르게 비추는 빛의 세기
   // Part 2
   WORLD_SIZE: 64,           // Part 6 전까지 쓰는 고정 지형 한 변 길이 (블록)
   MAX_TERRAIN_HEIGHT: 24,
   NOISE_SCALE: 0.03,        // 작을수록 산이 넓고 완만함
+  TERRAIN_SEED: 1,          // 지형 번호. 같은 번호면 늘 같은 지형
+  SUN_INTENSITY: 2,         // 한쪽에서 비추는 햇빛의 세기
   // Part 3
   REACH_DISTANCE: 5,
   // Part 4
@@ -280,3 +281,6 @@ const CONFIG = {
 |---|---|---|
 | 2026-12-14 | 최초 작성 (importmap·InstancedMesh·직접 그린 텍스처 확정) | — |
 | 2026-12-14 | 9장 CONFIG 초안 Part 1에 `EYE_HEIGHT`, `CAMERA_FOV_DEG`, `SKY_COLOR`, `GROUND_COLOR`, `GROUND_SIZE`, `LIGHT_INTENSITY` 추가 | Part 1의 하늘·평지·시점·빛 값도 매직 넘버 없이 `CONFIG`에 모으기 위해 |
+| 2026-12-14 | 9장에 `TERRAIN_SEED`, `SUN_INTENSITY` 추가 | 새로고침해도 같은 지형이 나와야 저장한 블록 자리가 맞고(Part 8), 면마다 밝기가 달라야 블록이 구분됨 |
+| 2026-12-14 | 9장에서 `GROUND_SIZE` 삭제, `LIGHT_INTENSITY` 3 → 1.5 | 초록 판이 블록 지형으로 바뀌어 필요 없어졌고, 햇빛이 더해진 만큼 기본 빛을 낮춤 |
+| 2026-12-14 | 7장에 지형 생성은 `setBlock` 없이 `blockMap`에 바로 넣는다는 예외 추가 | 지형 생성은 플레이어 변경이 아니므로 `changedBlocks`에 기록하면 안 됨 |
