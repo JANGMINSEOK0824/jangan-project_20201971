@@ -1,0 +1,48 @@
+/*
+ * style.css
+ * 역할: 게임 화면과 시작 안내 화면의 모양을 정한다.
+ * 사용처: index.html 에서 <link> 로 불러온다.
+ */
+
+/* ===== 1. 전체 화면 ===== */
+body {
+  /* 브라우저가 기본으로 넣는 바깥 여백을 없애야 게임 화면이 꽉 찬다 */
+  margin: 0;
+  /* 화면이 살짝 넘쳐도 스크롤바가 생기지 않게 한다 */
+  overflow: hidden;
+  font-family: sans-serif;
+}
+
+/* Three.js가 그림을 그리는 도화지 */
+canvas {
+  /* 기본값(inline)이면 아래쪽에 글자용 빈틈이 생긴다 */
+  display: block;
+}
+
+/* ===== 2. 시작 안내 화면 ===== */
+#start-screen {
+  /* 게임 화면 위에 겹쳐서 덮는다. inset: 0 은 상하좌우를 모두 화면 끝에 붙인다는 뜻 */
+  position: fixed;
+  inset: 0;
+
+  /* flex: 안의 글자들을 세로로 쌓고 화면 가운데에 놓는다 */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  /* 반투명 검정: 뒤의 하늘과 땅이 비치면서도 흰 글자가 잘 읽힌다 */
+  background: rgba(0, 0, 0, 0.5);
+  color: white;
+  text-align: center;
+
+  /* 클릭할 수 있다는 것을 손가락 모양으로 알려 준다 */
+  cursor: pointer;
+  /* 여러 번 클릭해도 글자가 파랗게 선택되지 않게 한다 */
+  user-select: none;
+}
+
+/* 게임 중에 안내 화면을 숨기는 상태. main.js가 붙였다 뗀다 */
+#start-screen.is-hidden {
+  display: none;
+}

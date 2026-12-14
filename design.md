@@ -1,0 +1,282 @@
+# Voxel World 설계서 (design.md)
+
+> 이 문서는 **어떻게 만들지(설계)** 를 정한 문서입니다.
+> - 규칙: `coding-conventions.md` (이름·주석·코드 품질)
+> - 진행 순서·완료 기준: `game-project-guide.md` (Part 1~10)
+> - 설계: 이 파일
+>
+> Claude Code는 코드를 쓰기 전에 세 문서를 모두 읽고, **여기 정한 함수 이름·데이터 모양을 그대로** 사용합니다.
+> 설계를 바꿔야 하면 먼저 이유를 말하고 허락을 받은 뒤 **이 파일부터 고칩니다.**
+
+---
+
+## 1. 확정한 기술 결정
+
+| 항목 | 결정 | 이유 |
+|---|---|---|
+| Three.js 불러오기 | **ES 모듈 + importmap**, 버전 고정 | 최신 Three.js는 모듈 방식 중심. 시점 조작·노이즈 도구가 Three.js 안(addons)에 있어 새 라이브러리가 필요 없음 |
+| Three.js 버전 | **`0.187.0`** (2026-12-14 검색 기준 최신으로 보임) | `@latest` 금지 규칙. Part 1 시작 시 jsDelivr에서 해당 버전이 열리는지 한 번 더 확인 |
+| 실행 | VS Code **Live Server** 필수 | ES 모듈은 파일 더블클릭(`file://`)으로는 동작하지 않음 |
+| 시점 조작 | `PointerLockControls` (Three.js addons) | 클릭하면 마우스가 화면에 잠기고 시야가 돌아감 |
+| 지형 노이즈 | `SimplexNoise` (Three.js addons) | 산·계곡 높이 계산 |
+| 블록 그리기 | **`InstancedMesh`** + 겉면 블록만 그리기 | 블록마다 따로 만들면 매우 느림. 합치기 방식은 초보자에게 어려움 |
+| 텍스처 | **16×16 픽셀 그림 직접 제작** (Piskel 등) | 저작권 걱정 없음. `docs/credits.md`에 "직접 제작" 기록 |
+
+### index.html 의 불러오기 모양 (Part 1에서 작성)
+
+```html
+<script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+</script>
+<script type="module" src="main.js"></script>
+```
+
+```js
+// main.js 맨 위
+import * as THREE from 'three';
+import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+import { SimplexNoise } from 'three/addons/math/SimplexNoise.js'; // Part 2부터
+```
+
+> NOTE: importmap 버전 두 곳(`three`, `three/addons/`)은 **항상 같은 숫자**여야 한다. 다르면 이상한 오류가 난다.
+
+---
+
+## 2. 전체 원리 (비유)
+
+| 부품 | 하는 일 | 비유 |
+|---|---|---|
+| `scene` | 블록·좀비·빛을 담는 공간 | 연극 무대 |
+| `camera` | 플레이어의 눈 | 관객의 눈 |
+| `renderer` | 무대를 화면에 그림 | 사진사 |
+| 게임 루프 `animate()` | 1초에 약 60번: **입력 → 갱신 → 그리기** | 만화책 한 장씩 넘기기 |
+| `state` | 체력·선택 블록 등 현재 값 | 게임 기록장 |
+
+---
+
+## 3. 폴더 구조
+
+```
+voxel-world/
+├─ CLAUDE.md                 # @game-project-guide.md @coding-conventions.md @design.md
+├─ game-project-guide.md
+├─ coding-conventions.md
+├─ design.md                 # 이 파일
+├─ index.html
+├─ style.css
+├─ main.js
+├─ assets/textures/          # grass-top.png, grass-side.png, dirt.png, stone.png ...
+└─ docs/credits.md
+```
+
+---
+
+## 4. main.js 구역 순서
+
+처음엔 한 파일. 단, **나중에 나눌 파일 단위대로 구역을 미리 나눈다.** 500줄을 넘으면 구역째 옮긴다(사용자 승인 후).
+
+| 구역 제목 | 내용 | 나중 파일 | 생기는 Part |
+|---|---|---|---|
+| `// ===== 1. 설정 =====` | `CONFIG` | `config.js` | 1 |
+| `// ===== 2. 상태 =====` | `state` | `main.js` | 1 |
+| `// ===== 3. 화면 준비 =====` | scene, camera, renderer, 빛 | `main.js` | 1 |
+| `// ===== 4. 지형 =====` | 높이 계산, 블록 종류 결정 | `world.js` | 2 |
+| `// ===== 5. 블록 조작 =====` | 조준, 설치, 파괴 | `world.js` | 3 |
+| `// ===== 6. 플레이어 =====` | 입력, 이동, 중력, 충돌 | `player.js` | 1, 4 |
+| `// ===== 7. 청크 =====` | 청크 생성·정리 | `world.js` | 6 |
+| `// ===== 8. 화면 UI =====` | 인벤토리, 체력바, 게임 오버 | `ui.js` | 7, 10 |
+| `// ===== 9. 저장 =====` | localStorage | `storage.js` | 8 |
+| `// ===== 10. 효과 =====` | 파괴 파편 | `main.js` | 8 |
+| `// ===== 11. 좀비 =====` | 생성, 추격 | `main.js` | 9 |
+| `// ===== 12. 게임 루프 =====` | `animate()` | `main.js` | 1 |
+
+아직 쓰지 않는 구역은 만들지 않는다. (해당 Part에서 처음 추가)
+
+---
+
+## 5. 데이터 설계 (처음 정하고 바꾸지 않음)
+
+### 5-1. 블록 기록
+
+```js
+// 월드의 모든 블록: "x,y,z" → 블록 종류
+const blockMap = new Map();      // "10,5,-3" → 'grass'
+
+// 플레이어가 바꾼 블록만 (저장용)
+const changedBlocks = new Map(); // "10,5,-3" → 'brick' 또는 null(부숨)
+```
+
+- `blockMap` = 지도 전체, `changedBlocks` = 내가 지도에 그린 낙서.
+- 불러올 때: 지형을 새로 만든 뒤 → 낙서를 덮어씌운다.
+- ABAP 비교: `Map`은 키로 바로 찾는 `HASHED TABLE`과 비슷하다.
+
+### 5-2. 블록 종류
+
+| 키 | 용도 | Part |
+|---|---|---|
+| `'grass'` | 표면 (윗면 잔디, 옆면 흙) | 2, 5 |
+| `'dirt'` | 잔디 아래 | 9 |
+| `'stone'` | 지하, 인벤토리 | 7, 9 |
+| `'wood'` | 인벤토리 | 7 |
+| `'brick'` | 인벤토리 | 7 |
+| `'snow'` | 산 정상 | 9 |
+
+### 5-3. 저장 형식 (Part 8)
+
+```js
+// 키: voxelWorld:changedBlocks:v1
+{ "version": 1, "blocks": { "10,5,-3": "brick", "4,7,2": null } }
+```
+
+- `null` = 원래 있던 블록을 부쉈다는 뜻.
+- 형식을 바꿔야 하면 키를 `v2`로 올리고, 사용자에게 먼저 알린다.
+
+### 5-4. 움직이는 것(entity) 공통 모양
+
+플레이어와 좀비가 **같은 모양**을 쓴다. 그래야 Part 9에서 충돌 코드를 다시 쓰지 않는다.
+
+```js
+{
+  position: new THREE.Vector3(),
+  velocity: new THREE.Vector3(),
+  width: 0.6,       // 블록 단위
+  height: 1.8,      // 블록 단위
+  isOnGround: false,
+}
+```
+
+### 5-5. state 객체
+
+```js
+const state = {
+  isPlaying: false,          // Part 1
+  selectedBlockType: 'grass',// Part 7
+  health: CONFIG.PLAYER_MAX_HEALTH, // Part 10
+  lastHitTimeSec: -Infinity, // Part 10, 무적 시간 계산용
+  isGameOver: false,         // Part 10
+};
+```
+
+---
+
+## 6. 좌표 변환 (이 함수들로만)
+
+```js
+function getBlockKey(x, y, z)   // → "x,y,z"
+function getChunkKey(cx, cz)    // → "cx,cz"
+function getChunkCoord(x, z)    // → { cx, cz }  반드시 Math.floor 사용
+```
+
+> NOTE: `-1 / 16`을 `Math.trunc`·`parseInt`로 자르면 0이 된다. `Math.floor`를 써야 -1이 나온다. 그래서 이 계산은 한 곳에만 둔다.
+
+블록 하나는 정수 좌표 `(x, y, z)`의 중심에 놓인다. (블록이 x-0.5 ~ x+0.5 범위를 차지)
+
+---
+
+## 7. 핵심 함수 (뒤 Part가 다시 쓰는 것)
+
+| 함수 | 역할 | 처음 Part | 다시 쓰는 Part |
+|---|---|---|---|
+| `getTerrainHeight(x, z)` | 노이즈로 지면 높이 계산 | 2 | 6, 9 |
+| `getBlockTypeAt(y, surfaceY)` | 높이로 블록 종류 결정 (처음엔 늘 `'grass'`) | 2 | 9 |
+| `isSolidBlock(x, y, z)` | 그 자리에 단단한 블록이 있는가 | 3 | 4, 9 |
+| `setBlock(x, y, z, type)` | 블록 추가 + `changedBlocks` 기록 | 3 | 7, 8 |
+| `removeBlock(x, y, z)` | 블록 삭제 + 기록 | 3 | 8 |
+| `getTargetBlock()` | 조준한 블록과 맞은 면 찾기 | 3 | 7 |
+| `moveWithCollision(entity, dt)` | 중력 + 충돌 이동 (**플레이어·좀비 공용**) | 4 | 9 |
+| `buildChunk(cx, cz)` | 청크 만들기 | 6 | 8 |
+| `disposeChunk(chunkKey)` | 청크 정리 (메모리 해제) | 6 | — |
+| `saveChangedBlocks()` | 저장 | 8 | — |
+| `loadChangedBlocks()` | 불러오기 (`try-catch`) | 8 | — |
+| `spawnBreakParticles(x, y, z, type)` | 파편 만들기 | 8 | — |
+| `updateZombies(dt)` | 좀비 추격 | 9 | 10 |
+| `updateHealthBar()` | 체력바 갱신 | 10 | — |
+
+Part 6 이전에는 `buildChunk` 대신 작은 고정 지형을 쓰지만, **블록 추가·삭제는 항상 `setBlock` / `removeBlock`을 거친다.** 그래야 Part 6·8에서 앞 코드를 갈아엎지 않는다.
+
+---
+
+## 8. 구조 규칙 (설계 결정)
+
+1. **게임 루프**: `animate()` 안에서 `handleInput → update(dt) → renderer.render` 순서.
+2. **dt 제한**: `dt`는 최대 `0.1`초로 자른다. (탭을 바꿨다 오면 dt가 커져 벽을 뚫는 문제 방지) → `CONFIG.MAX_DT_SEC`
+3. **충돌**: x → y → z 축을 **하나씩 따로** 움직이며 검사한다. (한꺼번에 하면 벽에 끼임)
+4. **그리기**: 청크마다, 블록 종류마다 `InstancedMesh` 하나. 사방이 막힌 땅속 블록은 그리지 않는다. (`PERF:` 주석)
+5. **정리**: 청크·파편·좀비를 없앨 때 `scene.remove()` + `geometry.dispose()` + `material.dispose()`.
+6. **우클릭 설치**: 맞은 블록 좌표 + 맞은 면 방향(`face.normal`) = 새 블록 위치. 플레이어 몸과 겹치면 설치하지 않는다.
+7. **텍스처 실패**: 로딩 실패 시 블록 종류별 기본색 재질을 쓴다. 필터는 `NearestFilter`.
+
+---
+
+## 9. CONFIG 초안 (Part마다 필요한 것만 추가)
+
+```js
+const CONFIG = {
+  // Part 1
+  MAX_DT_SEC: 0.1,          // 프레임 간격 최대값 (초), 벽 뚫림 방지
+  PLAYER_SPEED: 5,          // 초당 이동 블록 수
+  EYE_HEIGHT: 1.6,          // 발바닥에서 눈까지의 높이 (블록)
+  CAMERA_FOV_DEG: 75,       // 시야각 (도)
+  SKY_COLOR: 0x87ceeb,      // 하늘색
+  GROUND_COLOR: 0x5fa83f,   // 평지 초록색
+  GROUND_SIZE: 64,          // 평지 한 변 길이 (블록)
+  LIGHT_INTENSITY: 3,       // 빛의 세기
+  // Part 2
+  WORLD_SIZE: 64,           // Part 6 전까지 쓰는 고정 지형 한 변 길이 (블록)
+  MAX_TERRAIN_HEIGHT: 24,
+  NOISE_SCALE: 0.03,        // 작을수록 산이 넓고 완만함
+  // Part 3
+  REACH_DISTANCE: 5,
+  // Part 4
+  GRAVITY: 20,
+  JUMP_POWER: 8,
+  // Part 6
+  CHUNK_SIZE: 16,
+  RENDER_DISTANCE: 3,
+  // Part 8
+  PARTICLE_LIFETIME_SEC: 1,
+  // Part 9
+  SNOW_HEIGHT: 18,
+  DIRT_DEPTH: 3,            // 잔디 아래 흙 두께
+  ZOMBIE_COUNT: 5,
+  ZOMBIE_SPEED: 1.5,
+  // Part 10
+  ZOMBIE_HIT_DISTANCE: 0.8,
+  ZOMBIE_DAMAGE: 10,
+  INVINCIBLE_SECONDS: 1,
+  PLAYER_MAX_HEALTH: 100,
+};
+```
+
+> 값은 시작용 예시. 실행해 보고 조정한다.
+
+---
+
+## 10. Part별 설계표
+
+| Part | 추가 | 바꾸는 파일 | 설계 주의 |
+|---|---|---|---|
+| 1 뼈대 | 하늘, 평지, 클릭 시작, 시점 회전, WASD | 3개 모두 | 게임 루프·`dt` 제한을 처음부터 |
+| 2 지형 | 노이즈 산·계곡 | `main.js` | 높이는 `getTerrainHeight()` 하나로 |
+| 3 설치·파괴 | 조준점, 좌·우클릭 | 3개 모두 | `contextmenu` 막기, 면 바깥쪽 설치 |
+| 4 중력·점프 | 중력, 점프, 충돌 | `main.js` | `moveWithCollision`을 entity 공용으로 |
+| 5 텍스처 | 윗면 잔디·옆면 흙 | `main.js`, `assets/` | 실패 시 기본색, `NearestFilter` |
+| 6 청크 | 무한 지형 | `main.js` | `chunkMap`으로 중복 방지, 멀어지면 `disposeChunk` |
+| 7 인벤토리 | 1~4 키, 하단 4칸 | 3개 모두 | `inventory-bar` ↔ `inventoryBar` 철자 |
+| 8 저장·파편 | localStorage, R키, 파편 | `main.js` | 5-3 형식 그대로, 파편 1초 뒤 정리 |
+| 9 높이별·좀비 | 눈·잔디·흙·돌, 좀비 | `main.js` | `getBlockTypeAt`만 수정, 좀비는 `moveWithCollision` 재사용 |
+| 10 체력바 | 체력, 무적, GAME OVER | 3개 모두 | `state.lastHitTimeSec`, Part 1~9 재점검 |
+
+---
+
+## 11. 설계 변경 기록
+
+| 날짜 | 바꾼 내용 | 이유 |
+|---|---|---|
+| 2026-12-14 | 최초 작성 (importmap·InstancedMesh·직접 그린 텍스처 확정) | — |
+| 2026-12-14 | 9장 CONFIG 초안 Part 1에 `EYE_HEIGHT`, `CAMERA_FOV_DEG`, `SKY_COLOR`, `GROUND_COLOR`, `GROUND_SIZE`, `LIGHT_INTENSITY` 추가 | Part 1의 하늘·평지·시점·빛 값도 매직 넘버 없이 `CONFIG`에 모으기 위해 |
