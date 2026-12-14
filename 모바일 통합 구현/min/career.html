@@ -4,22 +4,30 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>커리어 | 장민석 포트폴리오</title>
-  <meta name="description" content="Junior AI Developer &amp; Android Backend Developer 장민석의 모바일 포트폴리오">
-  <meta name="theme-color" content="#0a2530">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230A2530'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%233DDBB0'/%3E%3C/svg%3E">
+  <meta name="description" content="Junior AI Developer &amp; Infra &amp; Data Security Engineer 장민석의 모바일 포트폴리오">
+  <meta name="theme-color" content="#0a1230">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230A1230'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23D9B26A'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="mportfolio.css">
-   <script src="mouse_event.js" defer></script>
+  <script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+   <script src="js/mouse_event.js" defer></script>
+  <script src="js/enc-demo.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">본문 바로가기</a>
 
   <!-- 공통 배너 -->
   <header class="banner">
+    <div class="streaks" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
     <div class="wrap banner-in">
+      <p class="kicker">PORTFOLIO · 2026</p>
       <h1 class="name">장민석<span class="en">MIN SEOK JANG</span></h1>
-      <p class="role">Junior AI Developer &amp; Android Backend Developer</p>
+      <p class="role">Junior AI Developer &amp; Infra &amp; Data Security Engineer</p>
+      <a class="cert-badge" href="https://www.credly.com/badges/ee024c50-0053-4eda-8427-c08e9b1ab8bc" target="_blank" rel="noopener">
+        <span class="cb-mark" aria-hidden="true">SAP</span>
+        SAP Certified · Back-End Developer – ABAP Cloud
+      </a>
       <svg class="graph" viewBox="0 0 180 70" aria-hidden="true" focusable="false">
         <polyline class="line" points="10,56 62,24 112,44 160,14"/>
         <circle class="node" cx="10" cy="56" r="3.5"/>
@@ -28,6 +36,10 @@
         <circle class="halo" cx="160" cy="14" r="9"/>
         <circle class="out" cx="160" cy="14" r="5"/>
       </svg>
+      <button class="theme-toggle" type="button" aria-label="다크 모드로 전환">
+        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
     </div>
   </header>
 
@@ -35,7 +47,7 @@
   <nav class="tabs" aria-label="페이지 메뉴">
     <ul>
   <li>
-    <a href="index.html" aria-current="page">소개</a>
+    <a href="index.html">소개</a>
     <ul class="sub">
       <li><a href="index.html#s-intro">자기소개</a></li>
       <li><a href="index.html#s-stack">기술 스택</a></li>
@@ -46,22 +58,38 @@
     <ul class="sub">
       <li><a href="info.html#s-info">인적사항</a></li>
       <li><a href="info.html#s-edu">학력</a></li>
+      <li><a href="info.html#s-chrono">연표</a></li>
+      <li><a href="info.html#s-map">학교 위치</a></li>
     </ul>
   </li>
   <li>
     <a href="project.html">프로젝트</a>
     <ul class="sub">
       <li><a href="project.html#s-proj">캡스톤 프로젝트</a></li>
+      <li><a href="project.html#s-screens">앱 화면</a></li>
+      <li><a href="project.html#s-pipeline">추천 로직</a></li>
       <li><a href="project.html#s-role">담당 역할</a></li>
+      <li><a href="project.html#s-trouble">문제 해결</a></li>
+      <li><a href="project.html#s-api">API · 테스트</a></li>
       <li><a href="project.html#s-tech">사용 기술</a></li>
       <li><a href="project.html#s-cert">자격증</a></li>
     </ul>
   </li>
   <li>
-    <a href="career.html">커리어</a>
+    <a href="career.html" aria-current="page">커리어</a>
     <ul class="sub">
+      <li><a href="career.html#s-work">경력</a></li>
+      <li><a href="career.html#s-demo">DB 암호화 체험</a></li>
       <li><a href="career.html#s-learn">교육 이수</a></li>
+      <li><a href="career.html#s-prep">자격증 준비</a></li>
       <li><a href="career.html#s-goal">커리어 목표</a></li>
+    </ul>
+  </li>
+  <li>
+    <a href="guestbook.html">방명록</a>
+    <ul class="sub">
+      <li><a href="guestbook.html#s-guest">글 남기기</a></li>
+      <li><a href="guestbook.html#s-gsec">보안 설계</a></li>
     </ul>
   </li>
 </ul>
@@ -69,6 +97,101 @@
 
   <div class="wrap page">
     <main id="main" class="card">
+
+      <section aria-labelledby="s-work">
+        <h2 id="s-work">경력</h2>
+        <ul class="jobs">
+          <li>
+            <span class="logo co-bw" aria-hidden="true">BW</span>
+            <div class="job-body">
+              <div class="job-head">
+                <strong>블루어드</strong>
+                <span class="pill">인턴</span>
+              </div>
+              <span class="sub">인프라솔루션 팀 · 인턴</span>
+              <span class="sub date">2026.07.20 ~ 2026.09.01</span>
+
+              <p class="job-summary">SAP ERP 고객사의 HANA DB에 저장된 개인정보를 보호하는 DB 암호화 구축 프로젝트에 참여했습니다. 암호화 솔루션 설치와 정책 설정, 적용 후 성능 검증 단계를 직접 수행했습니다.</p>
+
+              <dl class="job-meta">
+                <div><dt>프로젝트</dt><dd>SAP HANA 개인정보 DB 암호화 구축</dd></div>
+                <div><dt>고객사</dt><dd>대형 이커머스 기업 · 바이오 제조 기업 (2개사)</dd></div>
+                <div><dt>암호화 대상</dt><dd>이름 · 주소 · 주민등록번호 등 개인정보 컬럼</dd></div>
+              </dl>
+
+              <p class="job-label">주요 업무</p>
+              <ul class="dots">
+                <li><b>암호화 솔루션 설치 · 구성</b> — 고객사 SAP HANA 환경에 DB 암호화 솔루션을 설치하고 환경에 맞게 구성</li>
+                <li><b>암호화 정책 설정</b> — 개인정보 컬럼을 암호화 대상으로 지정하고 컬럼 단위 암호화 적용</li>
+                <li><b>성능 테스트</b> — 암호화 적용 전후의 조회 · 저장 성능을 비교 측정해 업무 시스템 영향도 검증</li>
+              </ul>
+              <ul class="chips g-sec">
+                <li>SAP HANA</li><li>DB 암호화</li><li>ABAP</li><li>SAP Fiori</li><li>성능 테스트</li>
+              </ul>
+            </div>
+          </li>
+          <li>
+            <span class="logo co-gba" aria-hidden="true">GBA</span>
+            <div class="job-body">
+              <div class="job-head">
+                <strong>GBA PARTNERS</strong>
+                <span class="pill">정규직</span>
+              </div>
+              <span class="sub">통합개발팀 · 주니어 개발자</span>
+              <span class="sub date">2026.01 ~ 2026.06</span>
+
+              <p class="job-summary">통합개발팀의 주니어 개발자로 SAP ERP(기업의 영업 · 회계 · 물류를 통합 관리하는 시스템)의 영업 · 유통(SD) 영역 개발을 담당했습니다. ABAP 기반 백엔드 개발과 Fiori 화면 개발을 함께 경험했습니다.</p>
+
+              <dl class="job-meta">
+                <div><dt>담당 모듈</dt><dd>SAP SD (영업 · 유통)</dd></div>
+                <div><dt>개발 환경</dt><dd>ABAP · RAP · SAP Fiori</dd></div>
+                <div><dt>소속</dt><dd>통합개발팀</dd></div>
+              </dl>
+
+              <p class="job-label">주요 업무</p>
+              <ul class="dots">
+                <li><b>SAP SD 모듈 개발</b> — 수주 · 출하 · 청구로 이어지는 영업 · 유통 업무 요구사항을 ABAP 프로그램으로 구현</li>
+                <li><b>RAP · Fiori 기반 개발</b> — ABAP RAP로 백엔드 로직과 서비스를 구성하고 Fiori 화면과 연동</li>
+                <li><b>통합 개발</b> — 통합개발팀의 SAP 통합 개발 업무에 참여</li>
+              </ul>
+              <ul class="chips g-sap">
+                <li>ABAP</li><li>RAP</li><li>SAP Fiori</li><li>SAP SD</li>
+              </ul>
+            </div>
+          </li>
+      </section>
+
+      <section aria-labelledby="s-demo">
+        <h2 id="s-demo">DB 암호화 체험</h2>
+        <p>블루어드에서 경험한 개인정보 암호화를 직접 확인해 볼 수 있는 데모입니다. 값을 바꾼 뒤 <b>암호화 적용</b>을 누르면, DB에 실제로 저장되는 암호문과 화면에 보이는 마스킹 값이 나란히 나옵니다.</p>
+
+        <form class="enc-form" id="encForm" autocomplete="off">
+          <label>이름<input name="name" maxlength="20" value="홍길동"></label>
+          <label>주민등록번호<input name="rrn" maxlength="14" value="900101-1234567" inputmode="numeric"></label>
+          <label class="wide">주소<input name="addr" maxlength="60" value="경기도 성남시 분당구 판교역로 123"></label>
+          <div class="enc-actions">
+            <button type="submit" class="btn-primary">암호화 적용</button>
+            <button type="button" class="btn-ghost" id="encDecrypt" disabled>권한자 복호화</button>
+          </div>
+        </form>
+
+        <div class="table-wrap enc-result" id="encResult" hidden>
+          <table class="grid">
+            <thead>
+              <tr><th scope="col">컬럼</th><th scope="col">DB 저장값 (AES-256 암호문)</th><th scope="col">화면 표시 (마스킹)</th></tr>
+            </thead>
+            <tbody id="encRows"></tbody>
+          </table>
+        </div>
+        <p class="enc-note" id="encNote" hidden></p>
+
+        <div class="enc-bench">
+          <button type="button" class="btn-ghost" id="encBench">성능 테스트: 1만 건 암호화</button>
+          <span id="encBenchOut" class="muted" aria-live="polite"></span>
+        </div>
+
+        <p class="flow-note">예시 데이터로만 동작하는 학습용 데모입니다. 입력값은 이 브라우저 안에서만 처리되고 어디에도 저장 · 전송되지 않으며, 실제 고객사 솔루션의 방식과는 다릅니다.</p>
+      </section>
 
       <section aria-labelledby="s-learn">
         <h2 id="s-learn">교육 이수</h2>
@@ -79,6 +202,22 @@
             <span class="sub date">2025.08.19 ~ 2025.10.17</span>
           </li>
         </ul>
+      </section>
+
+      <section aria-labelledby="s-prep">
+        <h2 id="s-prep">자격증 준비</h2>
+        <ul class="rows">
+          <li>
+            <strong>AWS Certified Cloud Practitioner</strong>
+            <span class="sub"><span class="pill">준비 중</span> 클라우드 보안 공부의 첫 단계로 AWS 클라우드 기초를 학습하고 있습니다.</span>
+            <span class="sub date">2026.11 응시 예정</span>
+          </li>
+        </ul>
+        <ol class="path" aria-label="학습 순서">
+          <li class="now">AWS 클라우드 기초</li>
+          <li>CPPG</li>
+          <li>CCSP</li>
+        </ol>
       </section>
 
       <section aria-labelledby="s-goal">
@@ -131,7 +270,7 @@
 
   <!-- 공통 푸터 -->
   <footer class="foot">
-    <div class="wrap">Copyright &copy; 2026 Jang MinSeok</div>
+    <div class="wrap">Copyright &copy; 2026 Jang MinSeok <small class="exam">· 10월 26일 중간고사</small></div>
   </footer>
 
   <a class="fab" href="ideas.html">

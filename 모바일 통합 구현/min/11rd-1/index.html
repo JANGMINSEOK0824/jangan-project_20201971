@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="CINEMA ON - 실시간 박스오피스와 빠른 예매" />
+  <meta name="theme-color" content="#0E0E10" />
+  <title>CINEMA ON</title>
+
+  <!-- 외부 리소스(CDN): Pretendard 폰트 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <!-- 사이트 전용 스타일 -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 키보드 사용자가 메뉴를 건너뛰고 본문으로 바로 이동하는 링크 -->
+  <a class="skip-link" href="#main-content">본문 바로가기</a>
+
+  <!-- ===================== 상단 GNB ===================== -->
+  <header class="gnb" id="gnb">
+    <div class="gnb__inner container">
+      <!-- 로고 (홈으로 이동) -->
+      <a class="gnb__logo" href="#home" aria-label="CINEMA ON 홈">
+        <span class="gnb__logo-mark" aria-hidden="true">▶</span>
+        <span class="gnb__logo-text">CINEMA <strong>ON</strong></span>
+      </a>
+
+      <!-- 주 메뉴 -->
+      <nav class="gnb__nav" aria-label="주 메뉴">
+        <ul class="gnb__menu">
+          <li><a class="gnb__link" href="#home" data-nav="home">영화</a></li>
+          <li><a class="gnb__link" href="#booking" data-nav="booking">예매</a></li>
+          <li><a class="gnb__link" href="#mypage" data-nav="mypage">마이페이지</a></li>
+        </ul>
+      </nav>
+
+      <!-- 영화명 검색 -->
+      <form class="gnb__search" id="gnb-search-form" role="search" autocomplete="off">
+        <label class="visually-hidden" for="gnb-search-input">영화명 검색</label>
+        <input class="gnb__search-input" id="gnb-search-input" type="search" placeholder="영화명을 검색하세요" aria-controls="gnb-search-results" />
+        <button class="icon-button" type="submit" aria-label="검색">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </button>
+        <!-- 검색 결과 목록 (입력하면 JS가 채움) -->
+        <ul class="search-results" id="gnb-search-results" hidden aria-label="검색 결과"></ul>
+      </form>
+
+      <!-- 모바일에서 검색창을 여닫는 버튼 -->
+      <button class="icon-button gnb__search-toggle" id="gnb-search-toggle" type="button" aria-label="검색창 열기" aria-expanded="false" aria-controls="gnb-search-form">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===================== 본문 (화면별 section) ===================== -->
+  <main id="main-content" class="main">
+
+    <!-- 메인 #home -->
+    <section class="view view--home" id="view-home" data-view="home" hidden tabindex="-1" aria-labelledby="home-title">
+      <h1 class="visually-hidden" id="home-title">CINEMA ON 무비차트</h1>
+
+      <!-- 히어로: 박스오피스 1위 (JS가 채움) -->
+      <div id="home-hero"></div>
+
+      <div class="container home__body">
+        <!-- API 키 미입력 안내 (JS가 필요할 때만 보여줌) -->
+        <div class="notice notice--warning" id="api-key-notice" hidden role="status"></div>
+        <!-- 오류 / 저장된 데이터 사용 안내 -->
+        <div id="home-status" aria-live="polite"></div>
+
+        <!-- 무비차트 / 상영예정작 -->
+        <div class="home-chart" id="home-chart-section">
+          <div class="home-chart__header">
+            <div class="tabs" role="tablist" aria-label="영화 목록">
+              <button class="tabs__tab" type="button" role="tab" id="tab-chart" aria-selected="true" aria-controls="panel-chart" data-action="switch-home-tab" data-tab="chart">무비차트</button>
+              <button class="tabs__tab" type="button" role="tab" id="tab-upcoming" aria-selected="false" aria-controls="panel-upcoming" tabindex="-1" data-action="switch-home-tab" data-tab="upcoming">상영예정작</button>
+            </div>
+            <div class="home-chart__tools">
+              <p class="home-chart__base-date num" id="home-base-date"></p>
+              <button class="icon-button icon-button--outline" type="button" data-action="carousel-prev" aria-label="이전 영화 보기">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+              </button>
+              <button class="icon-button icon-button--outline" type="button" data-action="carousel-next" aria-label="다음 영화 보기">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="tab-panel" role="tabpanel" id="panel-chart" aria-labelledby="tab-chart">
+            <ul class="carousel__track" id="chart-track" aria-label="박스오피스 TOP 10"></ul>
+          </div>
+          <div class="tab-panel" role="tabpanel" id="panel-upcoming" aria-labelledby="tab-upcoming" hidden>
+            <ul class="carousel__track" id="upcoming-track" aria-label="상영예정작"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 영화 상세 #movie/:id -->
+    <section class="view view--movie" id="view-movie" data-view="movie" hidden tabindex="-1" aria-labelledby="movie-title">
+      <!-- 상세 내용 (JS가 채움: 포스터, 정보, 줄거리, 감독·출연, 예고편) -->
+      <div id="movie-detail"></div>
+      <!-- 하단 고정 "바로 예매" 바 -->
+      <div class="booking-bar" id="movie-booking-bar" hidden></div>
+    </section>
+
+    <!-- 빠른 예매 #booking -->
+    <section class="view" id="view-booking" data-view="booking" hidden tabindex="-1" aria-labelledby="booking-title">
+      <div class="container">
+        <h1 class="view__title" id="booking-title">빠른 예매</h1>
+        <div class="placeholder">4단계에서 영화 / 극장 / 날짜 / 상영시간 선택이 표시됩니다.</div>
+      </div>
+    </section>
+
+    <!-- 좌석 선택 #seat -->
+    <section class="view" id="view-seat" data-view="seat" hidden tabindex="-1" aria-labelledby="seat-title">
+      <div class="container">
+        <h1 class="view__title" id="seat-title">좌석 선택</h1>
+        <div class="placeholder">4단계에서 인원·좌석 선택이 표시됩니다.</div>
+      </div>
+    </section>
+
+    <!-- 결제 #payment -->
+    <section class="view" id="view-payment" data-view="payment" hidden tabindex="-1" aria-labelledby="payment-title">
+      <div class="container">
+        <h1 class="view__title" id="payment-title">결제</h1>
+        <div class="placeholder">4단계에서 결제 화면이 표시됩니다.</div>
+      </div>
+    </section>
+
+    <!-- 예매 완료 #complete -->
+    <section class="view" id="view-complete" data-view="complete" hidden tabindex="-1" aria-labelledby="complete-title">
+      <div class="container">
+        <h1 class="view__title" id="complete-title">예매 완료</h1>
+        <div class="placeholder">4단계에서 모바일 티켓과 QR 코드가 표시됩니다.</div>
+      </div>
+    </section>
+
+    <!-- 마이페이지 #mypage -->
+    <section class="view" id="view-mypage" data-view="mypage" hidden tabindex="-1" aria-labelledby="mypage-title">
+      <div class="container">
+        <h1 class="view__title" id="mypage-title">마이페이지</h1>
+        <div class="placeholder">5단계에서 예매 내역, 쿠폰·포인트가 표시됩니다.</div>
+      </div>
+    </section>
+
+    <!-- 없는 주소 -->
+    <section class="view" id="view-not-found" data-view="not-found" hidden tabindex="-1" aria-labelledby="not-found-title">
+      <div class="container">
+        <h1 class="view__title" id="not-found-title">페이지를 찾을 수 없어요</h1>
+        <p class="text-secondary">주소가 바뀌었거나 없는 화면입니다.</p>
+        <a class="button button--primary" href="#home">홈으로 가기</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== 하단 안내 + 푸터 ===================== -->
+  <p class="demo-notice">상영시간표·좌석은 데모용 시뮬레이션입니다.</p>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <p class="footer__logo">CINEMA <strong>ON</strong></p>
+      <p class="footer__source">영화 정보 제공: 영화진흥위원회 KOBIS, TMDB</p>
+      <p class="footer__tmdb">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+      <p class="footer__copy">© CINEMA ON. 가상 브랜드로 제작된 포트폴리오용 데모 사이트입니다.</p>
+    </div>
+  </footer>
+
+  <!-- 예고편 모달 (유튜브) -->
+  <div class="modal" id="trailer-modal" hidden>
+    <div class="modal__backdrop" data-action="close-modal"></div>
+    <div class="modal__dialog modal__dialog--video" role="dialog" aria-modal="true" aria-labelledby="trailer-modal-title">
+      <div class="modal__header">
+        <h2 class="modal__title" id="trailer-modal-title">예고편</h2>
+        <button class="icon-button" type="button" data-action="close-modal" aria-label="예고편 닫기">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="video-frame" id="trailer-frame"></div>
+    </div>
+  </div>
+
+  <!-- 짧은 알림 메시지(토스트)가 쌓이는 곳 -->
+  <div class="toast-area" id="toast-area" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- 외부 리소스(CDN): QR 코드 생성 (4단계 예매 완료 화면에서 사용) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <!-- 사이트 동작 스크립트 -->
+  <script src="config.js" defer></script>
+  <script src="script.js" defer></script>
+</body>
+</html>

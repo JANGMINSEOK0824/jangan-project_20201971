@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="경기도 버스 도착정보를 빠르게 확인하세요.">
+  <meta name="theme-color" content="#2563eb">
+  <title>경기버스 도착알림</title>
+  <link rel="icon" href="assets/icons/logo.svg" type="image/svg+xml">
+  <script>
+    (function () {
+      var saved = null;
+      try { saved = JSON.parse(localStorage.getItem("ggbus.theme")); } catch (e) {}
+      var dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+    })();
+  </script>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-route="home">
+  <a class="skip-link" href="#view" data-skip>본문으로 건너뛰기</a>
+  <div class="shell">
+    <aside class="side" aria-label="검색과 내 정류소">
+      <header class="topbar">
+        <a class="brand" href="#/" aria-label="경기버스 도착알림 홈">
+          <img src="assets/icons/logo.svg" alt="" width="32" height="32">
+          <span>경기버스 도착알림</span>
+        </a>
+        <button id="themeToggle" class="icon-btn" type="button" aria-label="다크 모드로 전환"></button>
+      </header>
+
+      <section class="search" aria-label="검색">
+        <h1 class="hero-title">어떤 버스를<br>기다리고 있나요?</h1>
+        <div class="tabs" role="tablist" aria-label="검색 종류">
+          <button class="tab" type="button" role="tab" data-search-tab="station" aria-selected="true">정류소</button>
+          <button class="tab" type="button" role="tab" data-search-tab="route" aria-selected="false">노선</button>
+        </div>
+        <div class="search-wrap">
+          <div class="search-box">
+            <span class="search-icon" data-icon="search"></span>
+            <input id="searchInput" type="search" autocomplete="off" enterkeyhint="search"
+              placeholder="정류소 이름 또는 번호 (예: 수원역, 02145)"
+              role="combobox" aria-label="버스 정보 검색" aria-autocomplete="list"
+              aria-expanded="false" aria-controls="suggestions">
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+          </div>
+          <ul id="suggestions" class="suggestions" role="listbox" aria-label="검색 결과" hidden></ul>
+        </div>
+        <button id="nearbyBtn" class="nearby-btn" type="button" data-action="nearby">
+          <span data-icon="locate"></span>내 주변 정류소
+        </button>
+      </section>
+
+      <section id="nearby" class="panel" aria-label="내 주변 정류소" hidden></section>
+      <section id="favorites" class="panel" aria-label="즐겨찾기 정류소"></section>
+      <section id="recents" class="panel" aria-label="최근 검색"></section>
+    </aside>
+
+    <main id="view" class="view" tabindex="-1"></main>
+  </div>
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

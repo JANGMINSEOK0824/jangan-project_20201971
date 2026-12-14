@@ -1,0 +1,7 @@
+.vercel
+.env*
+
+# 개인 메모, 사진, 동영상
+/웹페이지 만드는거.txt
+/images/IMG_*
+*.mov

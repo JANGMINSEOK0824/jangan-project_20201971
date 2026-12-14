@@ -1,0 +1,32 @@
+# 공개할 것만 골라서 올린다. (여기에 없는 새 파일은 자동으로 제외된다)
+/*
+!/index.html
+!/info.html
+!/project.html
+!/career.html
+!/ideas.html
+!/guestbook.html
+!/mportfolio.css
+!/vercel.json
+!/images
+!/js
+!/api
+!/11rd
+!/11rd-1
+!/2026-11-23 bus
+!/14rd-real
+
+# 인증키
+.env*
+/11rd-1/config.js
+/2026-11-23 bus/gg-bus/js/config.js
+
+# 개인 사진, 동영상, 문서, 내 컴퓨터용 서버
+/images/IMG_*
+*.mov
+*.pdf
+*.zip
+*.txt
+*.md
+/14rd-real/server
+/14rd-real/package.json

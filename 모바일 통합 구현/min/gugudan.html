@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>구구단 만들기</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 40px 16px;
+      font-family: "Malgun Gothic", sans-serif;
+      background: #f4f6fb;
+      color: #222;
+    }
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 12px;
+      padding: 28px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    }
+    h1 { margin-top: 0; text-align: center; }
+    .input-row { display: flex; gap: 8px; }
+    input {
+      flex: 1;
+      padding: 10px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    button {
+      padding: 10px 16px;
+      font-size: 16px;
+      border: none;
+      border-radius: 6px;
+      background: #4a6cf7;
+      color: #fff;
+      cursor: pointer;
+    }
+    button:hover { background: #3554d1; }
+    #message { color: #d33; min-height: 20px; margin: 10px 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: center;
+    }
+    caption { font-weight: bold; font-size: 18px; margin-bottom: 8px; }
+    td { padding: 8px; border-bottom: 1px solid #eee; font-size: 17px; }
+    tr:nth-child(even) { background: #f8f9ff; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>구구단 만들기</h1>
+
+    <div class="input-row">
+      <input type="number" id="dan" placeholder="단을 입력하세요 (예: 7)" min="1">
+      <button onclick="makeGugudan()">만들기</button>
+    </div>
+    <p id="message"></p>
+
+    <div id="result"></div>
+  </div>
+
+  <script>
+    function makeGugudan() {
+      const input = document.getElementById("dan");
+      const message = document.getElementById("message");
+      const result = document.getElementById("result");
+      const dan = parseInt(input.value);
+
+      message.textContent = "";
+      result.innerHTML = "";
+
+      // 입력값 확인
+      if (isNaN(dan) || dan < 1) {
+        message.textContent = "1 이상의 숫자를 입력해 주세요.";
+        return;
+      }
+
+      // 구구단 표 만들기
+      let html = "<table><caption>" + dan + "단</caption>";
+      for (let i = 1; i <= 9; i++) {
+        html += "<tr><td>" + dan + " × " + i + " = " + (dan * i) + "</td></tr>";
+      }
+      html += "</table>";
+
+      result.innerHTML = html;
+    }
+
+    // Enter 키로도 실행
+    document.getElementById("dan").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") makeGugudan();
+    });
+  </script>
+</body>
+</html>

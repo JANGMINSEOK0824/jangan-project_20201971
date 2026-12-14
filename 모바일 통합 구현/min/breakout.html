@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Breakout</title>
+  <style>
+    body {
+      margin: 0; height: 100vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 50% 0%, #1e1b4b, #020617 70%);
+      font-family: "Segoe UI", "Malgun Gothic", sans-serif; color: #e2e8f0;
+    }
+    h1 { margin: 0 0 16px; font-weight: 300; letter-spacing: 12px; font-size: 22px; opacity: .8; }
+    canvas {
+      width: min(420px, 92vw); border-radius: 18px; touch-action: none; cursor: none;
+      background: rgba(15, 23, 42, .7);
+      border: 1px solid rgba(255, 255, 255, .08);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, .6), 0 0 60px rgba(99, 102, 241, .15);
+    }
+  </style>
+</head>
+<body>
+  <h1>BREAKOUT</h1>
+  <canvas id="c" width="420" height="600"></canvas>
+
+  <script>
+    const c = document.getElementById("c"), ctx = c.getContext("2d");
+    const W = c.width, H = c.height, PY = H - 40;            // PY: 패들 높이 위치
+    const ROWS = 6, COLS = 8, BW = 44, BH = 16, GAP = 6;
+    const paddle = { x: W / 2, w: 84 };
+    let bricks, ball, score, lives, state, particles = [];
+
+    function reset(full) {
+      if (full) {
+        score = 0; lives = 3; bricks = [];
+        for (let r = 0; r < ROWS; r++)
+          for (let k = 0; k < COLS; k++)
+            bricks.push({ x: 13 + k * (BW + GAP), y: 70 + r * (BH + GAP), hue: 280 - r * 30, alive: true });
+      }
+      ball = { x: paddle.x, y: PY - 10, vx: 0, vy: 0, r: 7 };
+      state = "ready";
+    }
+
+    function update() {
+      if (state === "ready") ball.x = paddle.x;
+      if (state !== "play") return;
+
+      ball.x += ball.vx; ball.y += ball.vy;
+      if (ball.x < ball.r || ball.x > W - ball.r) ball.vx *= -1;
+      if (ball.y < ball.r) ball.vy *= -1;
+
+      // 패들: 맞은 위치에 따라 튕기는 각도 결정
+      if (ball.vy > 0 && ball.y + ball.r >= PY && ball.y < PY + 10 && Math.abs(ball.x - paddle.x) < paddle.w / 2 + ball.r) {
+        const speed = Math.hypot(ball.vx, ball.vy), angle = (ball.x - paddle.x) / (paddle.w / 2) * 1.05;
+        ball.vx = speed * Math.sin(angle); ball.vy = -speed * Math.cos(angle);
+      }
+
+      // 벽돌 충돌
+      for (const b of bricks) {
+        if (!b.alive || ball.x + ball.r < b.x || ball.x - ball.r > b.x + BW || ball.y + ball.r < b.y || ball.y - ball.r > b.y + BH) continue;
+        b.alive = false; score += 10;
+        const px = ball.x - ball.vx;                          // 직전 위치로 충돌 방향 판단
+        px > b.x && px < b.x + BW ? ball.vy *= -1 : ball.vx *= -1;
+        ball.vx *= 1.015; ball.vy *= 1.015;
+        for (let i = 0; i < 14; i++)
+          particles.push({ x: b.x + BW / 2, y: b.y + BH / 2, vx: (Math.random() - .5) * 6, vy: (Math.random() - .5) * 6, life: 1, hue: b.hue });
+        break;
+      }
+
+      if (ball.y > H) --lives ? reset(false) : (state = "over");
+      if (bricks.every(b => !b.alive)) state = "win";
+    }
+
+    function glow(color, blur) { ctx.shadowColor = color; ctx.shadowBlur = blur; }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+
+      for (const b of bricks) {
+        if (!b.alive) continue;
+        const g = ctx.createLinearGradient(0, b.y, 0, b.y + BH);
+        g.addColorStop(0, `hsl(${b.hue} 90% 70%)`); g.addColorStop(1, `hsl(${b.hue} 80% 50%)`);
+        glow(`hsl(${b.hue} 90% 60%)`, 14); ctx.fillStyle = g;
+        ctx.beginPath(); ctx.roundRect(b.x, b.y, BW, BH, 5); ctx.fill();
+      }
+
+      particles = particles.filter(p => (p.life -= .025) > 0);
+      for (const p of particles) {
+        p.x += p.vx; p.y += p.vy; p.vy += .12;
+        ctx.globalAlpha = p.life; glow(`hsl(${p.hue} 90% 60%)`, 8);
+        ctx.fillStyle = `hsl(${p.hue} 90% 70%)`; ctx.fillRect(p.x, p.y, 3, 3);
+      }
+      ctx.globalAlpha = 1;
+
+      glow("#818cf8", 20); ctx.fillStyle = "#e0e7ff";
+      ctx.beginPath(); ctx.roundRect(paddle.x - paddle.w / 2, PY, paddle.w, 10, 5); ctx.fill();
+
+      glow("#fff", 24); ctx.fillStyle = "#fff";
+      ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+
+      // HUD
+      glow("transparent", 0); ctx.fillStyle = "#94a3b8"; ctx.font = "600 15px Segoe UI";
+      ctx.textAlign = "left"; ctx.fillText(`SCORE  ${score}`, 18, 34);
+      ctx.textAlign = "right"; ctx.fillText("● ".repeat(lives).trim(), W - 18, 34);
+
+      const msg = { ready: "클릭해서 시작", over: "GAME OVER", win: "CLEAR!" }[state];
+      if (msg) {
+        ctx.textAlign = "center"; ctx.fillStyle = "#fff"; glow("#818cf8", 20);
+        ctx.font = "300 30px Segoe UI, Malgun Gothic"; ctx.fillText(msg, W / 2, H / 2 + 40);
+        if (state !== "ready") { ctx.font = "14px Malgun Gothic"; ctx.fillText("클릭해서 다시 하기", W / 2, H / 2 + 72); }
+      }
+    }
+
+    c.addEventListener("pointermove", e => {
+      const r = c.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width;
+      paddle.x = Math.max(paddle.w / 2, Math.min(W - paddle.w / 2, x));
+    });
+    c.addEventListener("pointerdown", e => {
+      if (state === "ready") { state = "play"; ball.vx = (Math.random() < .5 ? -3 : 3); ball.vy = -5; }
+      else if (state !== "play") reset(true);
+    });
+
+    reset(true);
+    (function loop() { update(); draw(); requestAnimationFrame(loop); })();
+  </script>
+</body>
+</html>

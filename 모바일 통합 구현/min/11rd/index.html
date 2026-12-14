@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<!-- 이 문서가 HTML5 문서임을 브라우저에 알려줍니다 -->
+<html lang="ko">
+<!-- 페이지의 기본 언어를 한국어로 지정합니다 (화면 낭독기 발음에 사용) -->
+<head>
+  <!-- 한글이 깨지지 않도록 문자 인코딩을 UTF-8로 지정합니다 -->
+  <meta charset="UTF-8" />
+  <!-- 휴대전화에서도 화면 폭에 맞게 보이도록 반응형 설정을 합니다 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- 검색 엔진과 공유 미리보기에 쓰이는 페이지 설명입니다 -->
+  <meta name="description" content="현재 위치와 검색한 장소의 날씨, 오늘 시간대별 예보를 쉽게 확인하는 날씨 웹사이트" />
+  <!-- 브라우저 탭에 표시되는 페이지 제목입니다 -->
+  <title>오늘 날씨 한눈에</title>
+  <!-- 지도 라이브러리(Leaflet)의 기본 스타일 파일을 불러옵니다 -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <!-- 이 웹사이트 전용 스타일 파일을 불러옵니다 -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ===== 상단 머리말 영역 ===== -->
+  <header class="site-header">
+    <!-- 머리말 내용을 가운데 정렬하기 위한 감싸는 상자입니다 -->
+    <div class="site-header__inner">
+      <!-- 사이트 이름입니다 -->
+      <h1 class="site-title">☀️ 오늘 날씨 한눈에</h1>
+      <!-- 누르면 내 현재 위치의 날씨를 다시 불러오는 버튼입니다 -->
+      <button type="button" id="my-location-button" class="button button--primary">📍 내 위치 날씨</button>
+    </div>
+  </header>
+
+  <!-- ===== 본문 영역 (화면 크기에 따라 배치가 바뀝니다) ===== -->
+  <main class="page-layout">
+
+    <!-- [기능 1] 선택한 장소(또는 현재 위치)의 현재 날씨 카드 -->
+    <section id="current-weather-section" class="card card--current" aria-labelledby="current-weather-title">
+      <!-- 카드 제목입니다 (선택한 장소 종류에 따라 글자가 바뀝니다) -->
+      <h2 id="current-weather-title" class="card__title">현재 날씨</h2>
+      <!-- 날씨 내용이 들어가는 곳입니다. aria-live 로 화면 낭독기가 변경 내용을 읽어줍니다 -->
+      <div id="current-weather-content" class="current-weather" aria-live="polite">
+        <!-- 처음 열었을 때 보이는 안내 문구입니다 (JS가 곧 내용을 바꿉니다) -->
+        <p class="status-message status-message--loading">날씨 정보를 준비하고 있어요...</p>
+      </div>
+      <!-- [기능 5.4] 데이터가 마지막으로 갱신된 시각을 보여주는 곳입니다 -->
+      <p id="last-updated-text" class="last-updated" aria-live="polite"></p>
+    </section>
+
+    <!-- [기능 2.1] 장소 검색 카드 -->
+    <section id="search-section" class="card card--search" aria-labelledby="search-title">
+      <!-- 카드 제목입니다 -->
+      <h2 id="search-title" class="card__title">🔍 장소 검색</h2>
+      <!-- 검색어 입력 양식입니다 (엔터나 버튼으로 검색) -->
+      <form id="search-form" class="search-form" role="search" autocomplete="off">
+        <!-- 화면에는 숨기지만 화면 낭독기를 위해 입력칸 이름을 알려줍니다 -->
+        <label for="search-input" class="visually-hidden">장소 이름</label>
+        <!-- 장소 이름을 입력하는 칸입니다 -->
+        <input type="search" id="search-input" class="search-form__input" placeholder="예: 서울, 부산, 제주, Tokyo" />
+        <!-- 검색을 실행하는 버튼입니다 -->
+        <button type="submit" class="button button--primary">검색</button>
+      </form>
+      <!-- 검색 결과 없음 / 오류 같은 안내 문구가 표시되는 곳입니다 -->
+      <p id="search-message" class="inline-message" aria-live="polite"></p>
+      <!-- 검색 결과 목록이 표시되는 곳입니다 -->
+      <ul id="search-result-list" class="search-result-list"></ul>
+    </section>
+
+    <!-- [기능 2.2] 지도에서 장소 선택 카드 -->
+    <section id="map-section" class="card card--map" aria-labelledby="map-title">
+      <!-- 카드 제목입니다 -->
+      <h2 id="map-title" class="card__title">🗺️ 지도에서 선택</h2>
+      <!-- 지도를 어떻게 쓰는지 알려주는 안내 문구입니다 -->
+      <p class="card__hint">지도에서 원하는 곳을 누르면 그 지역의 날씨를 보여드려요.</p>
+      <!-- 실제 지도가 그려지는 상자입니다 -->
+      <div id="weather-map" class="weather-map" role="application" aria-label="날씨를 확인할 지역을 고르는 지도"></div>
+      <!-- [기능 5.3] 지도 사용 중 오류 안내가 표시되는 곳입니다 -->
+      <p id="map-message" class="inline-message" aria-live="polite"></p>
+    </section>
+
+    <!-- [기능 3.1] 오늘 시간대별 예보 카드 -->
+    <section id="forecast-section" class="card card--forecast" aria-labelledby="forecast-title">
+      <!-- 카드 제목입니다 -->
+      <h2 id="forecast-title" class="card__title">🕒 오늘 시간대별 예보</h2>
+      <!-- 어느 장소의 예보인지 보여주는 문구입니다 -->
+      <p id="forecast-place-text" class="card__hint"></p>
+      <!-- 시간대별 예보 카드들이 들어가는 곳입니다 -->
+      <div id="forecast-list" class="forecast-list" aria-live="polite">
+        <!-- 처음 열었을 때 보이는 안내 문구입니다 -->
+        <p class="status-message status-message--loading">예보를 준비하고 있어요...</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== 하단 꼬리말 영역 ===== -->
+  <footer class="site-footer">
+    <!-- 사용한 데이터 출처를 밝힙니다 -->
+    <p>날씨 데이터: Open-Meteo · 지도: © Esri · 위치 정보는 저장하거나 추적하지 않습니다.</p>
+  </footer>
+
+  <!-- 지도 라이브러리(Leaflet) 스크립트를 불러옵니다 -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- 이 웹사이트의 동작을 담당하는 스크립트를 불러옵니다 (HTML을 다 읽은 뒤 실행) -->
+  <script src="app.js" defer></script>
+</body>
+</html>
