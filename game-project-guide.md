@@ -54,17 +54,25 @@ voxel-world/
 ├─ coding-conventions.md      # 일반 코딩 규칙
 ├─ index.html                 # 화면 뼈대
 ├─ style.css                  # 화면 모양
-├─ main.js                    # 게임 로직
+├─ main.js                    # 시작점, 게임 루프
+├─ src/
+│   ├─ config.js              # 설정값 (CONFIG)
+│   ├─ state.js               # 게임 상태 (state)
+│   ├─ scene.js               # 무대·카메라·렌더러·빛
+│   ├─ world.js               # 지형, 블록 찾기·바꾸기
+│   └─ player.js              # 입력, 이동, 클릭으로 블록 조작
 ├─ assets/
 │   └─ textures/              # 블록 텍스처 (grass-top.png 등)
 └─ docs/
     └─ credits.md             # 외부 자료 출처·라이선스
 ```
 
-- 처음에는 `main.js` **한 파일**로 시작한다. (수업 흐름에 맞추기 위해)
-- `main.js`가 **약 500줄**을 넘으면 `src/` 분리를 **제안**한다. (사용자 승인 후 진행)
-  - 분리 기준: `config.js`(상수) / `world.js`(지형·청크) / `player.js`(이동·물리) / `ui.js`(HUD) / `storage.js`(저장)
-  - ES 모듈(`<script type="module">`)은 Live Server에서 동작한다. 파일을 더블클릭해 열면 동작하지 않는다.
+- 처음에는 `main.js` **한 파일**로 시작했고, Part 3 뒤에 `src/`로 나눴다.
+  - 분리 기준: `config.js`(상수) / `state.js`(상태) / `scene.js`(화면 준비) / `world.js`(지형·블록·청크) / `player.js`(이동·물리·클릭) / `main.js`(게임 루프)
+  - `ui.js`(HUD)와 `storage.js`(저장)는 필요한 Part(7, 8)에서 만든다. 빈 파일을 미리 만들지 않는다.
+  - 불러오는 방향은 `config·state → scene → world → player → main` 이다. 거꾸로 부르면 순환 import가 생긴다. (구역별 자세한 표는 `design.md` 4장)
+- 한 파일이 **약 500줄**을 넘으면 다시 나누기를 **제안**한다. (사용자 승인 후 진행)
+- ES 모듈(`<script type="module">`)은 Live Server에서 동작한다. 파일을 더블클릭해 열면 동작하지 않는다.
 
 ---
 
