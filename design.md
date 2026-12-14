@@ -69,31 +69,46 @@ voxel-world/
 ├─ design.md                 # 이 파일
 ├─ index.html
 ├─ style.css
-├─ main.js
+├─ main.js                  # 시작점, 게임 루프
+├─ src/
+│   ├─ config.js             # CONFIG
+│   ├─ state.js              # state
+│   ├─ scene.js              # scene, camera, renderer, 빛
+│   ├─ world.js              # 지형, 블록 찾기·바꾸기
+│   └─ player.js             # 입력, 이동, 클릭으로 블록 조작
 ├─ assets/textures/          # grass-top.png, grass-side.png, dirt.png, stone.png ...
 └─ docs/credits.md
 ```
 
 ---
 
-## 4. main.js 구역 순서
+## 4. 구역과 파일
 
-처음엔 한 파일. 단, **나중에 나눌 파일 단위대로 구역을 미리 나눈다.** 500줄을 넘으면 구역째 옮긴다(사용자 승인 후).
+처음엔 `main.js` 한 파일로 시작해 Part 3 뒤에 `src/`로 나눴다. 구역 번호와 제목은 나눈 뒤에도 그대로 쓴다.
 
-| 구역 제목 | 내용 | 나중 파일 | 생기는 Part |
+| 구역 제목 | 내용 | 파일 | 생기는 Part |
 |---|---|---|---|
-| `// ===== 1. 설정 =====` | `CONFIG` | `config.js` | 1 |
-| `// ===== 2. 상태 =====` | `state` | `main.js` | 1 |
-| `// ===== 3. 화면 준비 =====` | scene, camera, renderer, 빛 | `main.js` | 1 |
-| `// ===== 4. 지형 =====` | 높이 계산, 블록 종류 결정 | `world.js` | 2 |
-| `// ===== 5. 블록 조작 =====` | 조준, 설치, 파괴 | `world.js` | 3 |
-| `// ===== 6. 플레이어 =====` | 입력, 이동, 중력, 충돌 | `player.js` | 1, 4 |
-| `// ===== 7. 청크 =====` | 청크 생성·정리 | `world.js` | 6 |
-| `// ===== 8. 화면 UI =====` | 인벤토리, 체력바, 게임 오버 | `ui.js` | 7, 10 |
-| `// ===== 9. 저장 =====` | localStorage | `storage.js` | 8 |
-| `// ===== 10. 효과 =====` | 파괴 파편 | `main.js` | 8 |
-| `// ===== 11. 좀비 =====` | 생성, 추격 | `main.js` | 9 |
+| `// ===== 1. 설정 =====` | `CONFIG` | `src/config.js` | 1 |
+| `// ===== 2. 상태 =====` | `state` | `src/state.js` | 1 |
+| `// ===== 3. 화면 준비 =====` | scene, camera, renderer, 빛 | `src/scene.js` | 1 |
+| `// ===== 4. 지형 =====` | 높이 계산, 블록 종류 결정, 지형 그리기 | `src/world.js` | 2 |
+| `// ===== 5. 블록 조작 =====` | 블록 찾기·바꾸기, 조준 | `src/world.js` | 3 |
+| `// ===== 5. 블록 조작 (플레이어의 클릭) =====` | 클릭 처리, 몸과 겹침 검사 | `src/player.js` | 3 |
+| `// ===== 6. 플레이어 =====` | 입력, 이동, 중력, 충돌 | `src/player.js` | 1, 4 |
+| `// ===== 7. 청크 =====` | 청크 생성·정리 | `src/world.js` (예정) | 6 |
+| `// ===== 8. 화면 UI =====` | 인벤토리, 체력바, 게임 오버 | `src/ui.js` (예정) | 7, 10 |
+| `// ===== 9. 저장 =====` | localStorage | `src/storage.js` (예정) | 8 |
+| `// ===== 10. 효과 =====` | 파괴 파편 | `main.js` (예정) | 8 |
+| `// ===== 11. 좀비 =====` | 생성, 추격 | `main.js` (예정) | 9 |
 | `// ===== 12. 게임 루프 =====` | `animate()` | `main.js` | 1 |
+
+**불러오는 방향**: 아래 순서로만 `import` 한다. 거꾸로 부르면 두 파일이 서로를 부르며 꼬인다(순환 import).
+
+```
+config.js, state.js  →  scene.js  →  world.js  →  player.js  →  main.js
+```
+
+같이 쓰는 값(`scene`, `camera`, `state` 등)은 만든 파일에서 `export` 하고, 쓰는 파일에서 `import` 한다.
 
 아직 쓰지 않는 구역은 만들지 않는다. (해당 Part에서 처음 추가)
 
@@ -265,13 +280,13 @@ const CONFIG = {
 | 1 뼈대 | 하늘, 평지, 클릭 시작, 시점 회전, WASD | 3개 모두 | 게임 루프·`dt` 제한을 처음부터 |
 | 2 지형 | 노이즈 산·계곡 | `main.js` | 높이는 `getTerrainHeight()` 하나로 |
 | 3 설치·파괴 | 조준점, 좌·우클릭 | 3개 모두 | `contextmenu` 막기, 면 바깥쪽 설치 |
-| 4 중력·점프 | 중력, 점프, 충돌 | `main.js` | `moveWithCollision`을 entity 공용으로 |
-| 5 텍스처 | 윗면 잔디·옆면 흙 | `main.js`, `assets/` | 실패 시 기본색, `NearestFilter` |
-| 6 청크 | 무한 지형 | `main.js` | `chunkMap`으로 중복 방지, 멀어지면 `disposeChunk` |
-| 7 인벤토리 | 1~4 키, 하단 4칸 | 3개 모두 | `inventory-bar` ↔ `inventoryBar` 철자 |
-| 8 저장·파편 | localStorage, R키, 파편 | `main.js` | 5-3 형식 그대로, 파편 1초 뒤 정리 |
-| 9 높이별·좀비 | 눈·잔디·흙·돌, 좀비 | `main.js` | `getBlockTypeAt`만 수정, 좀비는 `moveWithCollision` 재사용 |
-| 10 체력바 | 체력, 무적, GAME OVER | 3개 모두 | `state.lastHitTimeSec`, Part 1~9 재점검 |
+| 4 중력·점프 | 중력, 점프, 충돌 | `src/player.js`, `src/config.js` | `moveWithCollision`을 entity 공용으로 |
+| 5 텍스처 | 윗면 잔디·옆면 흙 | `src/world.js`, `assets/` | 실패 시 기본색, `NearestFilter` |
+| 6 청크 | 무한 지형 | `src/world.js`, `src/config.js`, `main.js` | `chunkMap`으로 중복 방지, 멀어지면 `disposeChunk` |
+| 7 인벤토리 | 1~4 키, 하단 4칸 | `index.html`, `style.css`, `src/ui.js`, `src/state.js`, `src/player.js` | `inventory-bar` ↔ `inventoryBar` 철자 |
+| 8 저장·파편 | localStorage, R키, 파편 | `src/storage.js`, `src/world.js`, `src/player.js`, `src/config.js`, `main.js` | 5-3 형식 그대로, 파편 1초 뒤 정리 |
+| 9 높이별·좀비 | 눈·잔디·흙·돌, 좀비 | `src/world.js`, `src/config.js`, `main.js` | `getBlockTypeAt`만 수정, 좀비는 `moveWithCollision` 재사용 |
+| 10 체력바 | 체력, 무적, GAME OVER | `index.html`, `style.css`, `src/ui.js`, `src/state.js`, `src/config.js`, `main.js` | `state.lastHitTimeSec`, Part 1~9 재점검 |
 
 ---
 
@@ -285,3 +300,4 @@ const CONFIG = {
 | 2026-12-14 | 9장에서 `GROUND_SIZE` 삭제, `LIGHT_INTENSITY` 3 → 1.5 | 초록 판이 블록 지형으로 바뀌어 필요 없어졌고, 햇빛이 더해진 만큼 기본 빛을 낮춤 |
 | 2026-12-14 | 7장에 지형 생성은 `setBlock` 없이 `blockMap`에 바로 넣는다는 예외 추가 | 지형 생성은 플레이어 변경이 아니므로 `changedBlocks`에 기록하면 안 됨 |
 | 2026-12-14 | Part 3 시험용으로 `REACH_DISTANCE`를 임시 30으로 둠, Part 4에서 5로 되돌릴 것 | 중력이 없어 높이 떠 있는 동안에는 5로 땅에 닿지 않음 (9장의 값 5는 그대로 둠) |
+| 2026-12-14 | `main.js`를 `src/` 5개 파일로 나눔 (3·4·10장 수정). 2·3구역은 `state.js`·`scene.js`로, 5구역 중 클릭 처리는 `player.js`로 옮김 | 500줄에 가까워져 나눔. 원래 표대로면 `main`↔`world`, `world`↔`player`가 서로 부르게 되어(순환 import) 바꿈. 동작 변경 없음 |

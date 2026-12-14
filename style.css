@@ -42,7 +42,7 @@ canvas {
   user-select: none;
 }
 
-/* 게임 중에 안내 화면을 숨기는 상태. main.js가 붙였다 뗀다 */
+/* 게임 중에 안내 화면을 숨기는 상태. src/player.js가 붙였다 뗀다 */
 #start-screen.is-hidden {
   display: none;
 }
