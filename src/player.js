@@ -17,7 +17,7 @@ import {
   removeBlock,
   setBlock,
 } from './world.js';
-import { findOverlappingBlock, moveWithCollision } from './physics.js'; // [NEW]
+import { findOverlappingBlock, moveWithCollision } from './physics.js';
 
 // ===== 5. 블록 조작 (플레이어의 클릭) =====
 // 브라우저가 정해 둔 마우스 버튼 번호 (event.button 값)
@@ -81,15 +81,15 @@ window.addEventListener('contextmenu', (event) => event.preventDefault());
 // ===== 6. 플레이어 =====
 // position은 발바닥 위치다. 눈(카메라)은 여기서 EYE_HEIGHT 만큼 위에 있다.
 // Vector3는 x, y, z 세 숫자를 묶은 것으로, 처음 값은 모두 0이다.
-// [NEW] moveWithCollision이 쓰는 entity 모양(design.md 5-4)이다. 좀비도 같은 모양으로 만든다
+// moveWithCollision이 쓰는 entity 모양(design.md 5-4)이다. 좀비도 같은 모양으로 만든다
 const player = {
   position: new THREE.Vector3(),
   velocity: new THREE.Vector3(), // 1초 동안 움직일 방향과 거리
   width: 0.6,  // 몸의 가로·앞뒤 두께 (블록)
   height: 1.8, // 발바닥부터 머리끝까지의 키 (블록)
-  isOnGround: false, // [NEW] 바닥에 서 있는가. 공중 점프를 막는 데 쓴다
+  isOnGround: false, // 바닥에 서 있는가. 공중 점프를 막는 데 쓴다
 };
-movePlayerToStart(); // [NEW]
+movePlayerToStart();
 
 // 마우스를 화면에 잠그고, 마우스 움직임만큼 카메라를 돌려 주는 Three.js 도구
 const controls = new PointerLockControls(camera, renderer.domElement);
@@ -103,15 +103,15 @@ const pressedKeys = new Set();
 const UP_DIRECTION = new THREE.Vector3(0, 1, 0);
 const forwardDirection = new THREE.Vector3();
 const rightDirection = new THREE.Vector3();
-const walkVelocity = new THREE.Vector3(); // [NEW] 좌우·앞뒤로 걷는 속도
+const walkVelocity = new THREE.Vector3(); // 좌우·앞뒤로 걷는 속도
 
-/** [NEW] 플레이어를 시작 위치(지형 한가운데의 하늘)로 옮긴다. */
+/** 플레이어를 시작 위치(지형 한가운데의 하늘)로 옮긴다. */
 function movePlayerToStart() {
-  // [NEW] 가장 높은 산보다 위에서 시작해야 산 속에 갇히지 않고 아래로 떨어져 선다
+  // 가장 높은 산보다 위에서 시작해야 산 속에 갇히지 않고 아래로 떨어져 선다
   player.position.set(0, CONFIG.MAX_TERRAIN_HEIGHT, 0);
-  // [NEW] 떨어지던 속도를 비우지 않으면 돌아오자마자 아주 빠르게 떨어진다
+  // 떨어지던 속도를 비우지 않으면 돌아오자마자 아주 빠르게 떨어진다
   player.velocity.set(0, 0, 0);
-  // [NEW] 이 자리에 높은 탑을 쌓아 두었다면 블록 속에 갇힌다. 빈자리가 나올 때까지 올린다
+  // 이 자리에 높은 탑을 쌓아 두었다면 블록 속에 갇힌다. 빈자리가 나올 때까지 올린다
   while (findOverlappingBlock(player)) player.position.y += 1;
 }
 
@@ -154,9 +154,9 @@ function getAxisInput(positiveKey, negativeKey) {
   return axisValue;
 }
 
-/** [NEW] 눌린 키와 바라보는 방향을 보고 플레이어의 좌우·앞뒤 속도를 정하고, 점프를 시작한다. */
+/** 눌린 키와 바라보는 방향을 보고 플레이어의 좌우·앞뒤 속도를 정하고, 점프를 시작한다. */
 export function handleInput() {
-  // [NEW] 먼저 0으로 되돌려야 키를 뗐을 때 바로 멈춘다.
+  // 먼저 0으로 되돌려야 키를 뗐을 때 바로 멈춘다.
   // y(위아래)는 건드리지 않는다. 같이 지우면 중력과 점프가 매 프레임 사라진다
   player.velocity.x = 0;
   player.velocity.z = 0;
@@ -168,16 +168,16 @@ export function handleInput() {
   // 카메라가 보는 방향을 그대로 쓰면 땅을 보며 걸을 때 땅속으로 들어가 버린다
   forwardDirection.crossVectors(UP_DIRECTION, rightDirection);
 
-  // [NEW] 걷는 방향만 따로 계산한다. player.velocity에서 바로 길이를 맞추면 위아래 속도까지 바뀐다
+  // 걷는 방향만 따로 계산한다. player.velocity에서 바로 길이를 맞추면 위아래 속도까지 바뀐다
   walkVelocity.set(0, 0, 0);
   walkVelocity.addScaledVector(forwardDirection, getAxisInput('KeyW', 'KeyS'));
   walkVelocity.addScaledVector(rightDirection, getAxisInput('KeyD', 'KeyA'));
   // 방향의 길이를 PLAYER_SPEED로 통일한다. 안 하면 대각선 이동이 약 1.4배 빨라진다
   walkVelocity.setLength(CONFIG.PLAYER_SPEED);
-  player.velocity.x = walkVelocity.x; // [NEW]
-  player.velocity.z = walkVelocity.z; // [NEW]
+  player.velocity.x = walkVelocity.x;
+  player.velocity.z = walkVelocity.z;
 
-  // [NEW] 바닥에 서 있을 때만 위로 튀어 오른다. 그 뒤로는 중력이 속도를 줄여 다시 내려오게 한다
+  // 바닥에 서 있을 때만 위로 튀어 오른다. 그 뒤로는 중력이 속도를 줄여 다시 내려오게 한다
   if (pressedKeys.has('Space') && player.isOnGround) {
     player.velocity.y = CONFIG.JUMP_POWER;
   }
@@ -189,10 +189,10 @@ export function handleInput() {
  * @param {number} dt - 지난 프레임부터 흐른 시간(초)
  */
 export function updatePlayer(dt) {
-  // [NEW] 시작 전이나 ESC로 멈춘 동안에는 떨어지지 않는다. 카메라는 시작 화면에도 필요해 아래에서 늘 맞춘다
+  // 시작 전이나 ESC로 멈춘 동안에는 떨어지지 않는다. 카메라는 시작 화면에도 필요해 아래에서 늘 맞춘다
   if (state.isPlaying) {
     moveWithCollision(player, dt);
-    // [NEW] 지형 밖이나 바닥 구멍으로 떨어지면 멈출 곳이 없다. 시작 위치로 돌려보낸다
+    // 지형 밖이나 바닥 구멍으로 떨어지면 멈출 곳이 없다. 시작 위치로 돌려보낸다
     if (player.position.y < CONFIG.FALL_LIMIT_Y) movePlayerToStart();
   }
   camera.position.copy(player.position);

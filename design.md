@@ -20,7 +20,7 @@
 | 시점 조작 | `PointerLockControls` (Three.js addons) | 클릭하면 마우스가 화면에 잠기고 시야가 돌아감 |
 | 지형 노이즈 | `SimplexNoise` (Three.js addons) | 산·계곡 높이 계산 |
 | 블록 그리기 | **`InstancedMesh`** + 겉면 블록만 그리기 | 블록마다 따로 만들면 매우 느림. 합치기 방식은 초보자에게 어려움 |
-| 텍스처 | **16×16 픽셀 그림 직접 제작** (Piskel 등) | 저작권 걱정 없음. `docs/credits.md`에 "직접 제작" 기록 |
+| 텍스처 | **16×16 픽셀 그림 직접 제작** (Piskel 등으로 그리거나 스크립트로 생성) | 저작권 걱정 없음. `docs/credits.md`에 "직접 제작" 기록 |
 
 ### index.html 의 불러오기 모양 (Part 1에서 작성)
 
@@ -77,7 +77,7 @@ voxel-world/
 │   ├─ world.js              # 지형, 블록 찾기·바꾸기
 │   ├─ physics.js            # 중력, 블록 충돌 (플레이어·좀비 공용)
 │   └─ player.js             # 입력, 이동, 클릭으로 블록 조작
-├─ assets/textures/          # grass-top.png, grass-side.png, dirt.png, stone.png ...
+├─ assets/textures/          # grass-top.png, grass-side.png, dirt.png (stone.png 등은 나중 Part)
 └─ docs/credits.md
 ```
 
@@ -201,6 +201,7 @@ function getChunkCoord(x, z)    // → { cx, cz }  반드시 Math.floor 사용
 |---|---|---|---|
 | `getTerrainHeight(x, z)` | 노이즈로 지면 높이 계산 | 2 | 6, 9 |
 | `getBlockTypeAt(y, surfaceY)` | 높이로 블록 종류 결정 (처음엔 늘 `'grass'`) | 2 | 9 |
+| `createBlockMaterials(blockType)` | 종류 이름을 받아 여섯 면 재질 만들기 | 5 | 7, 9 |
 | `isSolidBlock(x, y, z)` | 그 자리에 단단한 블록이 있는가 | 3 | 4, 9 |
 | `setBlock(x, y, z, type)` | 블록 추가 + `changedBlocks` 기록 | 3 | 7, 8 |
 | `removeBlock(x, y, z)` | 블록 삭제 + 기록 | 3 | 8 |
@@ -224,9 +225,9 @@ Part 6 이전에는 `buildChunk` 대신 작은 고정 지형을 쓰지만, **블
 2. **dt 제한**: `dt`는 최대 `0.1`초로 자른다. (탭을 바꿨다 오면 dt가 커져 벽을 뚫는 문제 방지) → `CONFIG.MAX_DT_SEC`
 3. **충돌**: x → y → z 축을 **하나씩 따로** 움직이며 검사한다. (한꺼번에 하면 벽에 끼임) 빨리 떨어져도 블록을 뚫지 않도록 한 번에 `CONFIG.MAX_STEP_DISTANCE` 이하로 나눠 움직인다.
 4. **그리기**: 청크마다, 블록 종류마다 `InstancedMesh` 하나. 사방이 막힌 땅속 블록은 그리지 않는다. (`PERF:` 주석)
-5. **정리**: 청크·파편·좀비를 없앨 때 `scene.remove()` + `geometry.dispose()` + `material.dispose()`.
+5. **정리**: 청크·파편·좀비를 없앨 때 `scene.remove()` + `geometry.dispose()` + `material.dispose()`. 단, 블록 재질은 모든 지형이 함께 쓰므로 종류마다 한 번만 만들고 비우지 않는다.
 6. **우클릭 설치**: 맞은 블록 좌표 + 맞은 면 방향(`face.normal`) = 새 블록 위치. 플레이어 몸과 겹치면 설치하지 않는다.
-7. **텍스처 실패**: 로딩 실패 시 블록 종류별 기본색 재질을 쓴다. 필터는 `NearestFilter`.
+7. **텍스처 실패**: 로딩 실패 시 블록 종류별 기본색 재질을 쓴다. 필터는 확대 `NearestFilter`, 축소 `NearestMipmapLinearFilter`(멀리서 지글거림 방지).
 
 ---
 
@@ -240,7 +241,6 @@ const CONFIG = {
   EYE_HEIGHT: 1.6,          // 발바닥에서 눈까지의 높이 (블록)
   CAMERA_FOV_DEG: 75,       // 시야각 (도)
   SKY_COLOR: 0x87ceeb,      // 하늘색
-  GROUND_COLOR: 0x5fa83f,   // 잔디 블록 초록색
   LIGHT_INTENSITY: 1.5,     // 사방에서 고르게 비추는 빛의 세기
   // Part 2
   WORLD_SIZE: 64,           // Part 6 전까지 쓰는 고정 지형 한 변 길이 (블록)
@@ -255,6 +255,17 @@ const CONFIG = {
   JUMP_POWER: 8,
   MAX_STEP_DISTANCE: 0.5,   // 충돌 검사 한 번에 움직이는 최대 거리 (블록)
   FALL_LIMIT_Y: -20,        // 이보다 아래로 떨어지면 시작 위치로 돌려보냄
+  // Part 5
+  BLOCK_TYPES: {            // 블록 종류별 기본색과 그림 경로. 종류를 늘릴 때 한 묶음씩 더함
+    grass: {
+      color: 0x5fa83f,
+      textures: {
+        top: 'assets/textures/grass-top.png',
+        side: 'assets/textures/grass-side.png',
+        bottom: 'assets/textures/dirt.png',
+      },
+    },
+  },
   // Part 6
   CHUNK_SIZE: 16,
   RENDER_DISTANCE: 3,
@@ -285,7 +296,7 @@ const CONFIG = {
 | 2 지형 | 노이즈 산·계곡 | `main.js` | 높이는 `getTerrainHeight()` 하나로 |
 | 3 설치·파괴 | 조준점, 좌·우클릭 | 3개 모두 | `contextmenu` 막기, 면 바깥쪽 설치 |
 | 4 중력·점프 | 중력, 점프, 충돌 | `src/physics.js`, `src/player.js`, `src/config.js` | `moveWithCollision`을 entity 공용으로 |
-| 5 텍스처 | 윗면 잔디·옆면 흙 | `src/world.js`, `assets/` | 실패 시 기본색, `NearestFilter` |
+| 5 텍스처 | 윗면 잔디·옆면 흙 | `src/world.js`, `src/config.js`, `assets/`, `docs/credits.md` | 실패 시 기본색, `NearestFilter` |
 | 6 청크 | 무한 지형 | `src/world.js`, `src/config.js`, `main.js` | `chunkMap`으로 중복 방지, 멀어지면 `disposeChunk` |
 | 7 인벤토리 | 1~4 키, 하단 4칸 | `index.html`, `style.css`, `src/ui.js`, `src/state.js`, `src/player.js` | `inventory-bar` ↔ `inventoryBar` 철자 |
 | 8 저장·파편 | localStorage, R키, 파편 | `src/storage.js`, `src/world.js`, `src/player.js`, `src/config.js`, `main.js` | 5-3 형식 그대로, 파편 1초 뒤 정리 |
@@ -308,3 +319,5 @@ const CONFIG = {
 | 2026-12-14 | `src/physics.js` 추가, `moveWithCollision`을 여기에 둠 (3·4·8·10장 수정) | 플레이어와 좀비(Part 9)가 함께 쓰고, `world.js`가 너무 커지지 않게 하기 위해 |
 | 2026-12-14 | 9장에 `MAX_STEP_DISTANCE`, `FALL_LIMIT_Y` 추가 | 빨리 떨어질 때 블록을 뚫지 않게 나눠 움직이고, 지형 밖으로 떨어지면 속도를 비우고 시작 위치로 돌려보내기 위해 |
 | 2026-12-14 | Part 3 시험용으로 30이던 `REACH_DISTANCE`를 5로 되돌림 | 중력이 생겨 땅에 설 수 있으므로 원래 설계값으로 복귀 |
+| 2026-12-14 | 9장의 `GROUND_COLOR`를 없애고 `BLOCK_TYPES`(종류별 기본색·그림 경로) 추가, 7장에 `createBlockMaterials` 추가 | 그림을 바꾸거나 블록 종류를 늘릴 때 한곳만 고치고, Part 7·9에서 재질 함수를 다시 쓰기 위해 |
+| 2026-12-14 | 8장 5번(블록 재질은 비우지 않음), 7번(축소용 필터) 보충. 1장에 스크립트로 그림 만드는 방법 추가 | 블록을 바꿀 때마다 그림을 다시 입히지 않고, 멀리 있는 블록의 지글거림을 줄이기 위해 |

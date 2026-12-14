@@ -7,7 +7,6 @@
  * NOTE: 여기서 player.js를 import 하면 안 된다 (순환 import).
  *       누구를 움직일지는 항상 매개변수 entity로 받는다. 그래야 좀비도 그대로 쓸 수 있다.
  */
-// [NEW] 파일 전체가 Part 4에서 새로 생겼다
 
 import { CONFIG } from './config.js';
 import { isSolidBlock } from './world.js';
