@@ -15,7 +15,9 @@ export const CONFIG = {
   SKY_COLOR: 0x87ceeb,    // 하늘색 (0x 뒤는 CSS의 #87ceeb 와 같은 색 번호)
   LIGHT_INTENSITY: 1.5,   // 사방에서 고르게 비추는 빛의 세기. 그늘진 면의 밝기가 됨
   SUN_INTENSITY: 2,       // 한쪽에서 비추는 햇빛의 세기. 클수록 면마다 밝기 차이가 커짐
-  WORLD_SIZE: 64,         // 지형 한 변 길이 (블록). 짝수로 정해야 좌표가 정수가 됨
+  CHUNK_SIZE: 16,         // [NEW] 청크 한 변 길이 (블록). 지형을 이 크기의 조각으로 나눠 만들고 지움
+  RENDER_DISTANCE: 3,     // [NEW] 내 청크에서 몇 청크까지 보일지 (1 이상). 클수록 멀리 보이지만 느려짐
+  CHUNKS_PER_FRAME: 1,    // [NEW] 한 프레임에 새로 만드는 청크 수. 크면 빨리 채워지지만 걸을 때 멈칫할 수 있음
   MAX_TERRAIN_HEIGHT: 24, // 가장 높은 산에 쌓이는 블록 수
   NOISE_SCALE: 0.03,      // 작을수록 산이 넓고 완만함
   TERRAIN_SEED: 1,        // 지형 번호. 같은 번호면 늘 같은 지형이 나옴
@@ -25,7 +27,7 @@ export const CONFIG = {
   MAX_STEP_DISTANCE: 0.5, // 충돌 검사 한 번에 움직이는 최대 거리 (블록). 1보다 작아야 블록을 건너뛰지 않음
   FALL_LIMIT_Y: -20,      // 이 높이보다 아래로 떨어지면 시작 위치로 돌려보냄
 
-  // [NEW] 블록 종류마다 겉모습을 정한다. 종류를 늘릴 때는 grass처럼 한 묶음을 더하면 된다
+  // 블록 종류마다 겉모습을 정한다. 종류를 늘릴 때는 grass처럼 한 묶음을 더하면 된다
   BLOCK_TYPES: {
     grass: {
       color: 0x5fa83f, // 기본색. 그림을 불러오기 전이나 불러오지 못했을 때 쓴다

@@ -61,7 +61,7 @@ voxel-world/
 │   ├─ scene.js               # 무대·카메라·렌더러·빛
 │   ├─ terrain.js             # 땅 높이·블록 종류 계산
 │   ├─ block-materials.js     # 블록 텍스처·재질
-│   ├─ world.js               # 지형, 블록 찾기·바꾸기
+│   ├─ world.js               # 블록 지도, 청크, 블록 찾기·바꾸기
 │   ├─ physics.js             # 중력, 블록 충돌 (플레이어·좀비 공용)
 │   └─ player.js              # 입력, 이동, 클릭으로 블록 조작
 ├─ assets/

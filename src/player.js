@@ -11,9 +11,10 @@ import { CONFIG } from './config.js';
 import { state } from './state.js';
 import { camera, renderer } from './scene.js';
 import {
+  buildNearbyChunks, // [NEW]
   getTargetBlock,
   isSolidBlock,
-  refreshTerrainMesh,
+  refreshChunkAt, // [NEW]
   removeBlock,
   setBlock,
 } from './world.js';
@@ -48,7 +49,7 @@ function breakTargetBlock() {
 
   const { x, y, z } = target.position;
   removeBlock(x, y, z);
-  refreshTerrainMesh();
+  refreshChunkAt(x, z); // [NEW] 바뀐 청크만 다시 그린다
 }
 
 /** 조준한 면의 바깥쪽에 블록을 놓는다. */
@@ -63,7 +64,7 @@ function placeBlockOnTarget() {
 
   // TODO: Part 7에서 인벤토리로 고른 종류를 놓는다. 지금은 잔디 하나뿐이다
   setBlock(x, y, z, 'grass');
-  refreshTerrainMesh();
+  refreshChunkAt(x, z); // [NEW] 바뀐 청크만 다시 그린다
 }
 
 /** 마우스 버튼에 따라 블록을 부수거나 놓는다. */
@@ -82,7 +83,7 @@ window.addEventListener('contextmenu', (event) => event.preventDefault());
 // position은 발바닥 위치다. 눈(카메라)은 여기서 EYE_HEIGHT 만큼 위에 있다.
 // Vector3는 x, y, z 세 숫자를 묶은 것으로, 처음 값은 모두 0이다.
 // moveWithCollision이 쓰는 entity 모양(design.md 5-4)이다. 좀비도 같은 모양으로 만든다
-const player = {
+export const player = { // [NEW] main.js가 위치를 보고 청크를 만들 수 있게 내보낸다
   position: new THREE.Vector3(),
   velocity: new THREE.Vector3(), // 1초 동안 움직일 방향과 거리
   width: 0.6,  // 몸의 가로·앞뒤 두께 (블록)
@@ -105,12 +106,14 @@ const forwardDirection = new THREE.Vector3();
 const rightDirection = new THREE.Vector3();
 const walkVelocity = new THREE.Vector3(); // 좌우·앞뒤로 걷는 속도
 
-/** 플레이어를 시작 위치(지형 한가운데의 하늘)로 옮긴다. */
+/** 플레이어를 시작 위치((0, 0) 자리의 하늘)로 옮긴다. */
 function movePlayerToStart() {
   // 가장 높은 산보다 위에서 시작해야 산 속에 갇히지 않고 아래로 떨어져 선다
   player.position.set(0, CONFIG.MAX_TERRAIN_HEIGHT, 0);
   // 떨어지던 속도를 비우지 않으면 돌아오자마자 아주 빠르게 떨어진다
   player.velocity.set(0, 0, 0);
+  // [NEW] 멀리서 돌아왔다면 이곳의 청크는 정리되어 없다. 땅부터 만들어야 다시 추락하지 않는다
+  buildNearbyChunks(player.position);
   // 이 자리에 높은 탑을 쌓아 두었다면 블록 속에 갇힌다. 빈자리가 나올 때까지 올린다
   while (findOverlappingBlock(player)) player.position.y += 1;
 }
@@ -191,8 +194,9 @@ export function handleInput() {
 export function updatePlayer(dt) {
   // 시작 전이나 ESC로 멈춘 동안에는 떨어지지 않는다. 카메라는 시작 화면에도 필요해 아래에서 늘 맞춘다
   if (state.isPlaying) {
+    buildNearbyChunks(player.position); // [NEW] 땅이 없는 곳으로 걸어 들어가지 않게 먼저 만든다
     moveWithCollision(player, dt);
-    // 지형 밖이나 바닥 구멍으로 떨어지면 멈출 곳이 없다. 시작 위치로 돌려보낸다
+    // [NEW] 바닥 구멍으로 떨어지면 멈출 곳이 없다. 시작 위치로 돌려보낸다
     if (player.position.y < CONFIG.FALL_LIMIT_Y) movePlayerToStart();
   }
   camera.position.copy(player.position);

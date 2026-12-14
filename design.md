@@ -76,7 +76,7 @@ voxel-world/
 │   ├─ scene.js              # scene, camera, renderer, 빛
 │   ├─ terrain.js            # 땅 높이·블록 종류 계산
 │   ├─ block-materials.js    # 블록 텍스처·재질
-│   ├─ world.js              # 지형, 블록 찾기·바꾸기
+│   ├─ world.js              # 블록 지도, 청크, 블록 찾기·바꾸기
 │   ├─ physics.js            # 중력, 블록 충돌 (플레이어·좀비 공용)
 │   └─ player.js             # 입력, 이동, 클릭으로 블록 조작
 ├─ assets/textures/          # grass-top.png, grass-side.png, dirt.png (stone.png 등은 나중 Part)
@@ -96,12 +96,12 @@ voxel-world/
 | `// ===== 3. 화면 준비 =====` | scene, camera, renderer, 빛 | `src/scene.js` | 1 |
 | `// ===== 4. 지형 (높이·종류 계산) =====` | 높이 계산, 블록 종류 결정 | `src/terrain.js` | 2 |
 | `// ===== 4. 지형 (블록 재질) =====` | 텍스처 불러오기, 재질 만들기 | `src/block-materials.js` | 5 |
-| `// ===== 4. 지형 =====` | 블록 지도, 지형 그리기 | `src/world.js` | 2 |
+| `// ===== 4. 지형 =====` | 블록 지도, 겉면 블록 고르기·그리기 | `src/world.js` | 2, 6 |
 | `// ===== 5. 블록 조작 =====` | 블록 찾기·바꾸기, 조준 | `src/world.js` | 3 |
 | `// ===== 5. 블록 조작 (플레이어의 클릭) =====` | 클릭 처리, 몸과 겹침 검사 | `src/player.js` | 3 |
 | `// ===== 6. 플레이어 (중력·충돌, 공용) =====` | `moveWithCollision` | `src/physics.js` | 4 |
 | `// ===== 6. 플레이어 =====` | 입력, 이동, 점프, 시작 위치 | `src/player.js` | 1, 4 |
-| `// ===== 7. 청크 =====` | 청크 생성·정리 | `src/world.js` (예정) | 6 |
+| `// ===== 7. 청크 =====` | 청크 생성·정리 | `src/world.js` | 6 |
 | `// ===== 8. 화면 UI =====` | 인벤토리, 체력바, 게임 오버 | `src/ui.js` (예정) | 7, 10 |
 | `// ===== 9. 저장 =====` | localStorage | `src/storage.js` (예정) | 8 |
 | `// ===== 10. 효과 =====` | 파괴 파편 | `main.js` (예정) | 8 |
@@ -125,15 +125,19 @@ config.js, state.js  →  scene.js, terrain.js, block-materials.js  →  world.j
 ### 5-1. 블록 기록
 
 ```js
-// 월드의 모든 블록: "x,y,z" → 블록 종류
+// 만들어져 있는 청크의 모든 블록: "x,y,z" → 블록 종류
 const blockMap = new Map();      // "10,5,-3" → 'grass'
 
 // 플레이어가 바꾼 블록만 (저장용)
 const changedBlocks = new Map(); // "10,5,-3" → 'brick' 또는 null(부숨)
+
+// 지금 만들어져 있는 청크: "cx,cz" → 청크 정보 (Part 6)
+const chunkMap = new Map();      // "0,-1" → { cx, cz, blockKeys, mesh }
 ```
 
 - `blockMap` = 지도 전체, `changedBlocks` = 내가 지도에 그린 낙서.
-- 불러올 때: 지형을 새로 만든 뒤 → 낙서를 덮어씌운다.
+- 불러올 때: 지형을 새로 만든 뒤 → 낙서를 덮어씌운다. 청크를 다시 만들 때도 같다.
+- 청크를 정리하면 그 청크의 블록은 `blockMap`에서 지우고, `changedBlocks`는 남긴다. `blockKeys`는 그때 지울 블록의 목록이다.
 - ABAP 비교: `Map`은 키로 바로 찾는 `HASHED TABLE`과 비슷하다.
 
 ### 5-2. 블록 종류
@@ -213,13 +217,16 @@ function getChunkCoord(x, z)    // → { cx, cz }  반드시 Math.floor 사용
 | `moveWithCollision(entity, dt)` | 중력 + 충돌 이동 (**플레이어·좀비 공용**) | 4 | 9 |
 | `buildChunk(cx, cz)` | 청크 만들기 | 6 | 8 |
 | `disposeChunk(chunkKey)` | 청크 정리 (메모리 해제) | 6 | — |
+| `buildNearbyChunks(position)` | 발밑 3×3 청크를 즉시 만들기 (추락 방지) | 6 | 9 |
+| `updateChunks(position, maxBuildCount)` | 멀어진 청크 정리, 빠진 청크를 가까운 것부터 만들기 | 6 | — |
+| `refreshChunkAt(x, z)` | 바뀐 블록의 청크만(경계면 옆 청크도) 다시 그리기 | 6 | 7, 8 |
 | `saveChangedBlocks()` | 저장 | 8 | — |
 | `loadChangedBlocks()` | 불러오기 (`try-catch`) | 8 | — |
 | `spawnBreakParticles(x, y, z, type)` | 파편 만들기 | 8 | — |
 | `updateZombies(dt)` | 좀비 추격 | 9 | 10 |
 | `updateHealthBar()` | 체력바 갱신 | 10 | — |
 
-Part 6 이전에는 `buildChunk` 대신 작은 고정 지형을 쓰지만, **블록 추가·삭제는 항상 `setBlock` / `removeBlock`을 거친다.** 그래야 Part 6·8에서 앞 코드를 갈아엎지 않는다. 단, 지형 생성은 플레이어 변경이 아니므로 `blockMap`에 바로 넣는다.
+**플레이어의 블록 추가·삭제는 항상 `setBlock` / `removeBlock`을 거친다.** 그래야 `changedBlocks`에 기록이 남는다. 단, 지형 생성은 플레이어 변경이 아니므로 `blockMap`에 바로 넣는다.
 
 ---
 
@@ -228,7 +235,7 @@ Part 6 이전에는 `buildChunk` 대신 작은 고정 지형을 쓰지만, **블
 1. **게임 루프**: `animate()` 안에서 `handleInput → update(dt) → renderer.render` 순서.
 2. **dt 제한**: `dt`는 최대 `0.1`초로 자른다. (탭을 바꿨다 오면 dt가 커져 벽을 뚫는 문제 방지) → `CONFIG.MAX_DT_SEC`
 3. **충돌**: x → y → z 축을 **하나씩 따로** 움직이며 검사한다. (한꺼번에 하면 벽에 끼임) 빨리 떨어져도 블록을 뚫지 않도록 한 번에 `CONFIG.MAX_STEP_DISTANCE` 이하로 나눠 움직인다.
-4. **그리기**: 청크마다, 블록 종류마다 `InstancedMesh` 하나. 사방이 막힌 땅속 블록은 그리지 않는다. (`PERF:` 주석)
+4. **그리기**: 청크마다, 블록 종류마다 `InstancedMesh` 하나. 사방이 막힌 땅속 블록은 그리지 않는다. (`PERF:` 주석) 옆 청크가 아직 없으면 `getTerrainHeight`와 `changedBlocks`로 그 자리에 블록이 있을지 계산한다.
 5. **정리**: 청크·파편·좀비를 없앨 때 `scene.remove()` + `geometry.dispose()` + `material.dispose()`. 단, 블록 재질은 모든 지형이 함께 쓰므로 종류마다 한 번만 만들고 비우지 않는다.
 6. **우클릭 설치**: 맞은 블록 좌표 + 맞은 면 방향(`face.normal`) = 새 블록 위치. 플레이어 몸과 겹치면 설치하지 않는다.
 7. **텍스처 실패**: 로딩 실패 시 블록 종류별 기본색 재질을 쓴다. 필터는 확대 `NearestFilter`, 축소 `NearestMipmapLinearFilter`(멀리서 지글거림 방지).
@@ -247,7 +254,6 @@ const CONFIG = {
   SKY_COLOR: 0x87ceeb,      // 하늘색
   LIGHT_INTENSITY: 1.5,     // 사방에서 고르게 비추는 빛의 세기
   // Part 2
-  WORLD_SIZE: 64,           // Part 6 전까지 쓰는 고정 지형 한 변 길이 (블록)
   MAX_TERRAIN_HEIGHT: 24,
   NOISE_SCALE: 0.03,        // 작을수록 산이 넓고 완만함
   TERRAIN_SEED: 1,          // 지형 번호. 같은 번호면 늘 같은 지형
@@ -272,7 +278,8 @@ const CONFIG = {
   },
   // Part 6
   CHUNK_SIZE: 16,
-  RENDER_DISTANCE: 3,
+  RENDER_DISTANCE: 3,       // 내 청크에서 몇 청크까지 보일지 (1 이상)
+  CHUNKS_PER_FRAME: 1,      // 한 프레임에 새로 만드는 청크 수
   // Part 8
   PARTICLE_LIFETIME_SEC: 1,
   // Part 9
@@ -301,7 +308,7 @@ const CONFIG = {
 | 3 설치·파괴 | 조준점, 좌·우클릭 | 3개 모두 | `contextmenu` 막기, 면 바깥쪽 설치 |
 | 4 중력·점프 | 중력, 점프, 충돌 | `src/physics.js`, `src/player.js`, `src/config.js` | `moveWithCollision`을 entity 공용으로 |
 | 5 텍스처 | 윗면 잔디·옆면 흙 | `src/world.js`, `src/config.js`, `assets/`, `docs/credits.md` | 실패 시 기본색, `NearestFilter` |
-| 6 청크 | 무한 지형 | `src/world.js`, `src/config.js`, `main.js` | `chunkMap`으로 중복 방지, 멀어지면 `disposeChunk` |
+| 6 청크 | 무한 지형 | `src/world.js`, `src/config.js`, `src/player.js`, `main.js` | `chunkMap`으로 중복 방지, 멀어지면 `disposeChunk` |
 | 7 인벤토리 | 1~4 키, 하단 4칸 | `index.html`, `style.css`, `src/ui.js`, `src/state.js`, `src/player.js` | `inventory-bar` ↔ `inventoryBar` 철자 |
 | 8 저장·파편 | localStorage, R키, 파편 | `src/storage.js`, `src/world.js`, `src/player.js`, `src/config.js`, `main.js` | 5-3 형식 그대로, 파편 1초 뒤 정리 |
 | 9 높이별·좀비 | 눈·잔디·흙·돌, 좀비 | `src/terrain.js`, `src/world.js`, `src/config.js`, `main.js` | `getBlockTypeAt`만 수정, 좀비는 `moveWithCollision` 재사용 |
@@ -326,3 +333,5 @@ const CONFIG = {
 | 2026-12-14 | 9장의 `GROUND_COLOR`를 없애고 `BLOCK_TYPES`(종류별 기본색·그림 경로) 추가, 7장에 `createBlockMaterials` 추가 | 그림을 바꾸거나 블록 종류를 늘릴 때 한곳만 고치고, Part 7·9에서 재질 함수를 다시 쓰기 위해 |
 | 2026-12-14 | 8장 5번(블록 재질은 비우지 않음), 7번(축소용 필터) 보충. 1장에 스크립트로 그림 만드는 방법 추가 | 블록을 바꿀 때마다 그림을 다시 입히지 않고, 멀리 있는 블록의 지글거림을 줄이기 위해 |
 | 2026-12-14 | `world.js`에서 높이·종류 계산을 `src/terrain.js`로, 재질을 `src/block-materials.js`로 떼어 냄 (3·4·10장 수정) | Part 6 청크가 들어오면 `world.js`가 500줄에 가까워지고, Part 7·9에서 종류 계산과 재질이 더 늘어나기 때문. 동작 변경 없음 |
+| 2026-12-14 | 고정 지형을 청크로 바꿈. 9장에서 `WORLD_SIZE` 삭제, `CHUNKS_PER_FRAME` 추가. 5-1에 `chunkMap` 모양, 7장에 `buildNearbyChunks`·`updateChunks`·`refreshChunkAt` 추가 | 무한 지형을 위해. 한 프레임에 1개씩 만들어 걸을 때 멈칫하지 않게 하고, 블록을 바꾸면 그 청크만 다시 그리기 위해 |
+| 2026-12-14 | 8장 4번에 옆 청크가 없을 때의 처리 추가 | 청크 경계의 땅속에 보이지 않는 벽을 그리지 않기 위해 |
