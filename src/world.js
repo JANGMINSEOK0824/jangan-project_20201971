@@ -1,10 +1,10 @@
 /**
  * world.js
  * 역할: 지형을 만들고, 블록을 찾고 바꾸고 다시 그린다.
- * 사용처: src/player.js 에서 import 한다.
+ * 사용처: src/physics.js, src/player.js 에서 import 한다.
  * 의존: Three.js (주소와 버전은 index.html 의 importmap 에 적혀 있다), src/config.js, src/scene.js
  *
- * NOTE: 여기서 player.js를 import 하면 안 된다. player.js가 이미 이 파일을 쓰고 있어서
+ * NOTE: 여기서 physics.js나 player.js를 import 하면 안 된다. 이미 이 파일을 쓰고 있어서
  *       두 파일이 서로를 부르며 꼬인다 (순환 import).
  */
 
@@ -149,19 +149,19 @@ function createTerrainMesh() {
 
 // 지도를 먼저 다 채워야 어떤 블록이 막혀 있는지 알 수 있다. 순서를 바꾸면 안 된다
 fillTerrainBlocks();
-// [NEW] 블록이 바뀌면 새 지형으로 갈아 끼워야 하므로 const가 아닌 let으로 기억해 둔다
+// 블록이 바뀌면 새 지형으로 갈아 끼워야 하므로 const가 아닌 let으로 기억해 둔다
 let terrainMesh = createTerrainMesh();
 scene.add(terrainMesh);
 
 /**
- * [NEW] 바뀐 blockMap에 맞춰 지형을 처음부터 다시 만들어 갈아 끼운다.
+ * 바뀐 blockMap에 맞춰 지형을 처음부터 다시 만들어 갈아 끼운다.
  *
  * PERF: 바뀐 블록만 고치는 것보다 느리지만 코드가 훨씬 단순하다. 클릭할 때만 불러서 괜찮다.
  *       Part 6에서 청크로 나누면 청크 하나만 다시 만들면 되므로 더 빨라진다.
  */
 export function refreshTerrainMesh() {
   scene.remove(terrainMesh);
-  // [NEW] 무대에서 빼도 그래픽카드 메모리에는 남아 있다. 직접 비우지 않으면 클릭할수록 쌓인다
+  // 무대에서 빼도 그래픽카드 메모리에는 남아 있다. 직접 비우지 않으면 클릭할수록 쌓인다
   terrainMesh.geometry.dispose();
   terrainMesh.material.dispose();
   terrainMesh.dispose();
@@ -171,26 +171,24 @@ export function refreshTerrainMesh() {
 }
 
 // ===== 5. 블록 조작 =====
-// [NEW] 구역 전체가 Part 3에서 새로 생겼다
-
-// [NEW] 플레이어가 바꾼 블록만 적는 기록장. 부순 자리는 null로 적는다 (Part 8에서 저장할 내용)
+// 플레이어가 바꾼 블록만 적는 기록장. 부순 자리는 null로 적는다 (Part 8에서 저장할 내용)
 const changedBlocks = new Map();
 
-// [NEW] Three.js는 화면 좌표를 -1 ~ 1로 센다. 그래서 (0, 0)이 조준점이 있는 한가운데다
+// Three.js는 화면 좌표를 -1 ~ 1로 센다. 그래서 (0, 0)이 조준점이 있는 한가운데다
 const SCREEN_CENTER = new THREE.Vector2(0, 0);
 
-// [NEW] Raycaster: 눈에서 보이지 않는 직선을 쏘아 무엇에 맞는지 알려 주는 도구 (레이저 포인터와 비슷)
+// Raycaster: 눈에서 보이지 않는 직선을 쏘아 무엇에 맞는지 알려 주는 도구 (레이저 포인터와 비슷)
 const raycaster = new THREE.Raycaster();
-// [NEW] 이 거리보다 멀리 있는 블록은 맞지 않은 것으로 친다
+// 이 거리보다 멀리 있는 블록은 맞지 않은 것으로 친다
 raycaster.far = CONFIG.REACH_DISTANCE;
 
-/** [NEW] 그 자리에 단단한 블록이 있으면 true를 돌려준다. */
+/** 그 자리에 단단한 블록이 있으면 true를 돌려준다. */
 export function isSolidBlock(x, y, z) {
   return blockMap.has(getBlockKey(x, y, z));
 }
 
 /**
- * [NEW] 블록을 놓고, 플레이어가 바꿨다는 기록을 남긴다.
+ * 블록을 놓고, 플레이어가 바꿨다는 기록을 남긴다.
  *
  * 주의: 지도만 바꾼다. 화면에 보이게 하려면 refreshTerrainMesh()를 불러야 한다.
  *       나눠 둔 이유는 여러 블록을 바꿀 때 마지막에 한 번만 다시 그리기 위해서다.
@@ -202,30 +200,30 @@ export function setBlock(x, y, z, type) {
 }
 
 /**
- * [NEW] 블록을 없애고, 플레이어가 부쉈다는 기록을 남긴다.
+ * 블록을 없애고, 플레이어가 부쉈다는 기록을 남긴다.
  *
  * 주의: setBlock과 마찬가지로 화면은 refreshTerrainMesh()를 불러야 바뀐다.
  */
 export function removeBlock(x, y, z) {
   const blockKey = getBlockKey(x, y, z);
   blockMap.delete(blockKey);
-  // [NEW] 지우지 않고 null을 적는다. 그래야 "원래 있던 블록을 부쉈다"는 사실이 남는다
+  // 지우지 않고 null을 적는다. 그래야 "원래 있던 블록을 부쉈다"는 사실이 남는다
   changedBlocks.set(blockKey, null);
 }
 
 /**
- * [NEW] 조준점이 가리키는 블록과 맞은 면을 찾는다.
+ * 조준점이 가리키는 블록과 맞은 면을 찾는다.
  *
  * @returns {{position: THREE.Vector3, normal: THREE.Vector3} | null}
  *   position은 블록 좌표, normal은 맞은 면이 바라보는 방향. 닿는 블록이 없으면 null
  */
 export function getTargetBlock() {
   raycaster.setFromCamera(SCREEN_CENTER, camera);
-  // [NEW] 맞은 것들이 가까운 순서로 나온다. 맨 앞(0번)이 눈에 보이는 블록이다
+  // 맞은 것들이 가까운 순서로 나온다. 맨 앞(0번)이 눈에 보이는 블록이다
   const [nearestHit] = raycaster.intersectObject(terrainMesh);
   if (!nearestHit) return null;
 
-  // [NEW] instanceId는 "몇 번째 블록에 맞았는가"다. 그 블록의 위치표를 꺼내 좌표로 바꾼다
+  // instanceId는 "몇 번째 블록에 맞았는가"다. 그 블록의 위치표를 꺼내 좌표로 바꾼다
   const blockMatrix = new THREE.Matrix4();
   terrainMesh.getMatrixAt(nearestHit.instanceId, blockMatrix);
   const position = new THREE.Vector3().setFromMatrixPosition(blockMatrix);

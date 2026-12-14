@@ -75,6 +75,7 @@ voxel-world/
 │   ├─ state.js              # state
 │   ├─ scene.js              # scene, camera, renderer, 빛
 │   ├─ world.js              # 지형, 블록 찾기·바꾸기
+│   ├─ physics.js            # 중력, 블록 충돌 (플레이어·좀비 공용)
 │   └─ player.js             # 입력, 이동, 클릭으로 블록 조작
 ├─ assets/textures/          # grass-top.png, grass-side.png, dirt.png, stone.png ...
 └─ docs/credits.md
@@ -94,7 +95,8 @@ voxel-world/
 | `// ===== 4. 지형 =====` | 높이 계산, 블록 종류 결정, 지형 그리기 | `src/world.js` | 2 |
 | `// ===== 5. 블록 조작 =====` | 블록 찾기·바꾸기, 조준 | `src/world.js` | 3 |
 | `// ===== 5. 블록 조작 (플레이어의 클릭) =====` | 클릭 처리, 몸과 겹침 검사 | `src/player.js` | 3 |
-| `// ===== 6. 플레이어 =====` | 입력, 이동, 중력, 충돌 | `src/player.js` | 1, 4 |
+| `// ===== 6. 플레이어 (중력·충돌, 공용) =====` | `moveWithCollision` | `src/physics.js` | 4 |
+| `// ===== 6. 플레이어 =====` | 입력, 이동, 점프, 시작 위치 | `src/player.js` | 1, 4 |
 | `// ===== 7. 청크 =====` | 청크 생성·정리 | `src/world.js` (예정) | 6 |
 | `// ===== 8. 화면 UI =====` | 인벤토리, 체력바, 게임 오버 | `src/ui.js` (예정) | 7, 10 |
 | `// ===== 9. 저장 =====` | localStorage | `src/storage.js` (예정) | 8 |
@@ -105,7 +107,7 @@ voxel-world/
 **불러오는 방향**: 아래 순서로만 `import` 한다. 거꾸로 부르면 두 파일이 서로를 부르며 꼬인다(순환 import).
 
 ```
-config.js, state.js  →  scene.js  →  world.js  →  player.js  →  main.js
+config.js, state.js  →  scene.js  →  world.js  →  physics.js  →  player.js  →  main.js
 ```
 
 같이 쓰는 값(`scene`, `camera`, `state` 등)은 만든 파일에서 `export` 하고, 쓰는 파일에서 `import` 한다.
@@ -220,7 +222,7 @@ Part 6 이전에는 `buildChunk` 대신 작은 고정 지형을 쓰지만, **블
 
 1. **게임 루프**: `animate()` 안에서 `handleInput → update(dt) → renderer.render` 순서.
 2. **dt 제한**: `dt`는 최대 `0.1`초로 자른다. (탭을 바꿨다 오면 dt가 커져 벽을 뚫는 문제 방지) → `CONFIG.MAX_DT_SEC`
-3. **충돌**: x → y → z 축을 **하나씩 따로** 움직이며 검사한다. (한꺼번에 하면 벽에 끼임)
+3. **충돌**: x → y → z 축을 **하나씩 따로** 움직이며 검사한다. (한꺼번에 하면 벽에 끼임) 빨리 떨어져도 블록을 뚫지 않도록 한 번에 `CONFIG.MAX_STEP_DISTANCE` 이하로 나눠 움직인다.
 4. **그리기**: 청크마다, 블록 종류마다 `InstancedMesh` 하나. 사방이 막힌 땅속 블록은 그리지 않는다. (`PERF:` 주석)
 5. **정리**: 청크·파편·좀비를 없앨 때 `scene.remove()` + `geometry.dispose()` + `material.dispose()`.
 6. **우클릭 설치**: 맞은 블록 좌표 + 맞은 면 방향(`face.normal`) = 새 블록 위치. 플레이어 몸과 겹치면 설치하지 않는다.
@@ -251,6 +253,8 @@ const CONFIG = {
   // Part 4
   GRAVITY: 20,
   JUMP_POWER: 8,
+  MAX_STEP_DISTANCE: 0.5,   // 충돌 검사 한 번에 움직이는 최대 거리 (블록)
+  FALL_LIMIT_Y: -20,        // 이보다 아래로 떨어지면 시작 위치로 돌려보냄
   // Part 6
   CHUNK_SIZE: 16,
   RENDER_DISTANCE: 3,
@@ -280,7 +284,7 @@ const CONFIG = {
 | 1 뼈대 | 하늘, 평지, 클릭 시작, 시점 회전, WASD | 3개 모두 | 게임 루프·`dt` 제한을 처음부터 |
 | 2 지형 | 노이즈 산·계곡 | `main.js` | 높이는 `getTerrainHeight()` 하나로 |
 | 3 설치·파괴 | 조준점, 좌·우클릭 | 3개 모두 | `contextmenu` 막기, 면 바깥쪽 설치 |
-| 4 중력·점프 | 중력, 점프, 충돌 | `src/player.js`, `src/config.js` | `moveWithCollision`을 entity 공용으로 |
+| 4 중력·점프 | 중력, 점프, 충돌 | `src/physics.js`, `src/player.js`, `src/config.js` | `moveWithCollision`을 entity 공용으로 |
 | 5 텍스처 | 윗면 잔디·옆면 흙 | `src/world.js`, `assets/` | 실패 시 기본색, `NearestFilter` |
 | 6 청크 | 무한 지형 | `src/world.js`, `src/config.js`, `main.js` | `chunkMap`으로 중복 방지, 멀어지면 `disposeChunk` |
 | 7 인벤토리 | 1~4 키, 하단 4칸 | `index.html`, `style.css`, `src/ui.js`, `src/state.js`, `src/player.js` | `inventory-bar` ↔ `inventoryBar` 철자 |
@@ -301,3 +305,6 @@ const CONFIG = {
 | 2026-12-14 | 7장에 지형 생성은 `setBlock` 없이 `blockMap`에 바로 넣는다는 예외 추가 | 지형 생성은 플레이어 변경이 아니므로 `changedBlocks`에 기록하면 안 됨 |
 | 2026-12-14 | Part 3 시험용으로 `REACH_DISTANCE`를 임시 30으로 둠, Part 4에서 5로 되돌릴 것 | 중력이 없어 높이 떠 있는 동안에는 5로 땅에 닿지 않음 (9장의 값 5는 그대로 둠) |
 | 2026-12-14 | `main.js`를 `src/` 5개 파일로 나눔 (3·4·10장 수정). 2·3구역은 `state.js`·`scene.js`로, 5구역 중 클릭 처리는 `player.js`로 옮김 | 500줄에 가까워져 나눔. 원래 표대로면 `main`↔`world`, `world`↔`player`가 서로 부르게 되어(순환 import) 바꿈. 동작 변경 없음 |
+| 2026-12-14 | `src/physics.js` 추가, `moveWithCollision`을 여기에 둠 (3·4·8·10장 수정) | 플레이어와 좀비(Part 9)가 함께 쓰고, `world.js`가 너무 커지지 않게 하기 위해 |
+| 2026-12-14 | 9장에 `MAX_STEP_DISTANCE`, `FALL_LIMIT_Y` 추가 | 빨리 떨어질 때 블록을 뚫지 않게 나눠 움직이고, 지형 밖으로 떨어지면 속도를 비우고 시작 위치로 돌려보내기 위해 |
+| 2026-12-14 | Part 3 시험용으로 30이던 `REACH_DISTANCE`를 5로 되돌림 | 중력이 생겨 땅에 설 수 있으므로 원래 설계값으로 복귀 |

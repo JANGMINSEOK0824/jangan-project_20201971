@@ -1,7 +1,7 @@
 /**
  * config.js
  * 역할: 게임의 느낌을 바꾸는 설정값(CONFIG)을 모아 둔다.
- * 사용처: src/scene.js, src/world.js, src/player.js, main.js 에서 import 한다.
+ * 사용처: src/scene.js, src/world.js, src/physics.js, src/player.js, main.js 에서 import 한다.
  * 의존: 없음
  */
 
@@ -20,6 +20,9 @@ export const CONFIG = {
   MAX_TERRAIN_HEIGHT: 24, // 가장 높은 산에 쌓이는 블록 수
   NOISE_SCALE: 0.03,      // 작을수록 산이 넓고 완만함
   TERRAIN_SEED: 1,        // 지형 번호. 같은 번호면 늘 같은 지형이 나옴
-  // TODO: Part 4에서 중력이 생기면 5로 되돌린다. 지금은 높이 떠 있어서 5로는 땅에 닿지 않는다
-  REACH_DISTANCE: 30,     // [NEW] 블록을 부수고 놓을 수 있는 최대 거리 (블록)
+  REACH_DISTANCE: 5,      // [NEW] 블록을 부수고 놓을 수 있는 최대 거리 (블록)
+  GRAVITY: 20,            // [NEW] 떨어지는 속도가 1초에 얼마나 빨라지는지 (블록/초)
+  JUMP_POWER: 8,          // [NEW] 점프하는 순간의 속도 (블록/초). 약 1.6칸 뛰어 1칸은 오르고 2칸은 막힘
+  MAX_STEP_DISTANCE: 0.5, // [NEW] 충돌 검사 한 번에 움직이는 최대 거리 (블록). 1보다 작아야 블록을 건너뛰지 않음
+  FALL_LIMIT_Y: -20,      // [NEW] 이 높이보다 아래로 떨어지면 시작 위치로 돌려보냄
 };

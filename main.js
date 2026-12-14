@@ -4,7 +4,7 @@
  * 사용처: index.html 에서 <script type="module" src="main.js"> 로 불러온다.
  * 의존: src/config.js, src/scene.js, src/player.js (지형 src/world.js 는 player.js가 불러온다)
  *
- * NOTE: 파일은 config·state → scene → world → player → main 순서로만 불러온다.
+ * NOTE: 파일은 config·state → scene → world → physics → player → main 순서로만 불러온다.
  *       거꾸로 불러오면 두 파일이 서로를 부르며 꼬인다 (순환 import).
  * NOTE: 구역 번호는 design.md 4장을 따른다. 어느 구역이 어느 파일에 있는지도 거기 적혀 있다.
  */
