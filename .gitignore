@@ -1,0 +1,19 @@
+# 편집기, 빌드 결과물
+.idea/
+*.iml
+.gradle/
+build/
+local.properties
+
+# 인증키
+.env
+.env.*
+!.env.example
+
+# 운영체제 파일
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 내려받은 자료
+*.zip
