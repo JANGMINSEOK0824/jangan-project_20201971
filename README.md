@@ -16,10 +16,10 @@
 
 ### 수업 실습
 
-- [계산기](<모바일 통합 구현/min/calculator.html>)
-- [로또 번호 생성기](<모바일 통합 구현/min/로또.html>)
-- [구구단](<모바일 통합 구현/min/gugudan.html>)
-- [벽돌깨기](<모바일 통합 구현/min/breakout.html>)
+- [계산기](<모바일 통합 구현/min/practice/calculator.html>)
+- [로또 번호 생성기](<모바일 통합 구현/min/practice/로또.html>)
+- [구구단](<모바일 통합 구현/min/practice/gugudan.html>)
+- [벽돌깨기](<모바일 통합 구현/min/practice/breakout.html>)
 
 ## 애플리케이션 개발 실무 (안드로이드, Kotlin)
 

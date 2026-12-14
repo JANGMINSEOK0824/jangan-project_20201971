@@ -17,7 +17,7 @@ HTML, CSS, JavaScript로 만들고 Vercel에 배포했습니다.
 | `11rd-1/` | CINEMA ON (영화) |
 | `2026-11-23 bus/gg-bus/` | 경기버스 도착알림 |
 | `14rd-real/` | 온길 (관광정보) |
-| `calculator.html`, `로또.html`, `gugudan.html`, `breakout.html` | 수업 실습 |
+| `practice/` | 수업 실습 (계산기, 로또, 구구단, 벽돌깨기) |
 
 ## 배포
 
