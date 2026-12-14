@@ -1,6 +1,6 @@
 /*
  * style.css
- * 역할: 게임 화면과 시작 안내 화면의 모양을 정한다.
+ * 역할: 게임 화면, 시작 안내 화면, 조준점의 모양을 정한다.
  * 사용처: index.html 에서 <link> 로 불러온다.
  */
 
@@ -44,5 +44,45 @@ canvas {
 
 /* 게임 중에 안내 화면을 숨기는 상태. main.js가 붙였다 뗀다 */
 #start-screen.is-hidden {
+  display: none;
+}
+
+/* ===== 3. 조준점 ===== */
+/* [NEW] 구역 전체가 Part 3에서 새로 생겼다 */
+#crosshair {
+  /* 왼쪽 위 모서리를 화면 정가운데에 둔다. 크기가 없는 점이라 따로 보정하지 않아도 된다 */
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  /* 조준점이 마우스 클릭을 가로채지 않게 한다 */
+  pointer-events: none;
+}
+
+/* [NEW] 막대 두 개를 겹쳐 + 모양을 만든다. ::before 와 ::after 는 CSS가 덧붙이는 가짜 요소다 */
+#crosshair::before,
+#crosshair::after {
+  content: '';
+  position: absolute;
+  /* 막대의 가운데가 화면 가운데에 오도록 자기 크기의 절반만큼 되돌린다 */
+  transform: translate(-50%, -50%);
+  background: white;
+  /* 하늘처럼 밝은 배경에서도 보이도록 어두운 테두리를 두른다 */
+  box-shadow: 0 0 2px black;
+}
+
+/* [NEW] 가로 막대 */
+#crosshair::before {
+  width: 20px;
+  height: 2px;
+}
+
+/* [NEW] 세로 막대 */
+#crosshair::after {
+  width: 2px;
+  height: 20px;
+}
+
+/* [NEW] 게임 중이 아닐 때 조준점을 숨기는 상태 */
+#crosshair.is-hidden {
   display: none;
 }
