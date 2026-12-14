@@ -74,6 +74,8 @@ voxel-world/
 │   ├─ config.js             # CONFIG
 │   ├─ state.js              # state
 │   ├─ scene.js              # scene, camera, renderer, 빛
+│   ├─ terrain.js            # 땅 높이·블록 종류 계산
+│   ├─ block-materials.js    # 블록 텍스처·재질
 │   ├─ world.js              # 지형, 블록 찾기·바꾸기
 │   ├─ physics.js            # 중력, 블록 충돌 (플레이어·좀비 공용)
 │   └─ player.js             # 입력, 이동, 클릭으로 블록 조작
@@ -92,7 +94,9 @@ voxel-world/
 | `// ===== 1. 설정 =====` | `CONFIG` | `src/config.js` | 1 |
 | `// ===== 2. 상태 =====` | `state` | `src/state.js` | 1 |
 | `// ===== 3. 화면 준비 =====` | scene, camera, renderer, 빛 | `src/scene.js` | 1 |
-| `// ===== 4. 지형 =====` | 높이 계산, 블록 종류 결정, 지형 그리기 | `src/world.js` | 2 |
+| `// ===== 4. 지형 (높이·종류 계산) =====` | 높이 계산, 블록 종류 결정 | `src/terrain.js` | 2 |
+| `// ===== 4. 지형 (블록 재질) =====` | 텍스처 불러오기, 재질 만들기 | `src/block-materials.js` | 5 |
+| `// ===== 4. 지형 =====` | 블록 지도, 지형 그리기 | `src/world.js` | 2 |
 | `// ===== 5. 블록 조작 =====` | 블록 찾기·바꾸기, 조준 | `src/world.js` | 3 |
 | `// ===== 5. 블록 조작 (플레이어의 클릭) =====` | 클릭 처리, 몸과 겹침 검사 | `src/player.js` | 3 |
 | `// ===== 6. 플레이어 (중력·충돌, 공용) =====` | `moveWithCollision` | `src/physics.js` | 4 |
@@ -107,7 +111,7 @@ voxel-world/
 **불러오는 방향**: 아래 순서로만 `import` 한다. 거꾸로 부르면 두 파일이 서로를 부르며 꼬인다(순환 import).
 
 ```
-config.js, state.js  →  scene.js  →  world.js  →  physics.js  →  player.js  →  main.js
+config.js, state.js  →  scene.js, terrain.js, block-materials.js  →  world.js  →  physics.js  →  player.js  →  main.js
 ```
 
 같이 쓰는 값(`scene`, `camera`, `state` 등)은 만든 파일에서 `export` 하고, 쓰는 파일에서 `import` 한다.
@@ -300,7 +304,7 @@ const CONFIG = {
 | 6 청크 | 무한 지형 | `src/world.js`, `src/config.js`, `main.js` | `chunkMap`으로 중복 방지, 멀어지면 `disposeChunk` |
 | 7 인벤토리 | 1~4 키, 하단 4칸 | `index.html`, `style.css`, `src/ui.js`, `src/state.js`, `src/player.js` | `inventory-bar` ↔ `inventoryBar` 철자 |
 | 8 저장·파편 | localStorage, R키, 파편 | `src/storage.js`, `src/world.js`, `src/player.js`, `src/config.js`, `main.js` | 5-3 형식 그대로, 파편 1초 뒤 정리 |
-| 9 높이별·좀비 | 눈·잔디·흙·돌, 좀비 | `src/world.js`, `src/config.js`, `main.js` | `getBlockTypeAt`만 수정, 좀비는 `moveWithCollision` 재사용 |
+| 9 높이별·좀비 | 눈·잔디·흙·돌, 좀비 | `src/terrain.js`, `src/world.js`, `src/config.js`, `main.js` | `getBlockTypeAt`만 수정, 좀비는 `moveWithCollision` 재사용 |
 | 10 체력바 | 체력, 무적, GAME OVER | `index.html`, `style.css`, `src/ui.js`, `src/state.js`, `src/config.js`, `main.js` | `state.lastHitTimeSec`, Part 1~9 재점검 |
 
 ---
@@ -321,3 +325,4 @@ const CONFIG = {
 | 2026-12-14 | Part 3 시험용으로 30이던 `REACH_DISTANCE`를 5로 되돌림 | 중력이 생겨 땅에 설 수 있으므로 원래 설계값으로 복귀 |
 | 2026-12-14 | 9장의 `GROUND_COLOR`를 없애고 `BLOCK_TYPES`(종류별 기본색·그림 경로) 추가, 7장에 `createBlockMaterials` 추가 | 그림을 바꾸거나 블록 종류를 늘릴 때 한곳만 고치고, Part 7·9에서 재질 함수를 다시 쓰기 위해 |
 | 2026-12-14 | 8장 5번(블록 재질은 비우지 않음), 7번(축소용 필터) 보충. 1장에 스크립트로 그림 만드는 방법 추가 | 블록을 바꿀 때마다 그림을 다시 입히지 않고, 멀리 있는 블록의 지글거림을 줄이기 위해 |
+| 2026-12-14 | `world.js`에서 높이·종류 계산을 `src/terrain.js`로, 재질을 `src/block-materials.js`로 떼어 냄 (3·4·10장 수정) | Part 6 청크가 들어오면 `world.js`가 500줄에 가까워지고, Part 7·9에서 종류 계산과 재질이 더 늘어나기 때문. 동작 변경 없음 |

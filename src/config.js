@@ -1,7 +1,7 @@
 /**
  * config.js
  * 역할: 게임의 느낌을 바꾸는 설정값(CONFIG)을 모아 둔다.
- * 사용처: src/scene.js, src/world.js, src/physics.js, src/player.js, main.js 에서 import 한다.
+ * 사용처: src/scene.js, src/terrain.js, src/block-materials.js, src/world.js, src/physics.js, src/player.js, main.js 에서 import 한다.
  * 의존: 없음
  */
 
