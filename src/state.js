@@ -1,7 +1,7 @@
 /**
  * state.js
  * 역할: 게임이 진행되면서 바뀌는 값(state)을 모아 둔다.
- * 사용처: src/ui.js, src/effects.js, src/player.js 에서 import 한다.
+ * 사용처: src/ui.js, src/effects.js, src/player.js, main.js 에서 import 한다.
  * 의존: 없음
  */
 

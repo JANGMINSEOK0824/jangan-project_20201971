@@ -13,7 +13,7 @@ import { CONFIG } from './config.js';
 import { scene, camera } from './scene.js';
 import { getBlockTypeAt, getTerrainHeight } from './terrain.js';
 import { createBlockMaterials } from './block-materials.js';
-import { loadChangedBlocks, saveChangedBlocks } from './storage.js'; // [NEW]
+import { loadChangedBlocks, saveChangedBlocks } from './storage.js';
 
 // ===== 4. 지형 =====
 // 블록 종류 → 그 종류의 재질 6개. 모든 청크가 같이 쓰므로 종류마다 한 번만 만든다
@@ -136,7 +136,7 @@ function createChunkMeshes(blockKeys) {
 
 // ===== 5. 블록 조작 =====
 // 플레이어가 바꾼 블록만 적는 기록장. 부순 자리는 null로 적는다
-// [NEW] 지난번에 저장해 둔 기록으로 시작한다. 청크를 만들 때 이 기록을 덮어씌우므로 새로고침해도 그대로 보인다
+// 지난번에 저장해 둔 기록으로 시작한다. 청크를 만들 때 이 기록을 덮어씌우므로 새로고침해도 그대로 보인다
 // NOTE: 청크를 하나라도 만들기 전에 읽어야 한다. 이 파일이 처음 불릴 때 바로 읽으므로 순서가 지켜진다
 const changedBlocks = loadChangedBlocks();
 
@@ -162,7 +162,7 @@ export function isSolidBlock(x, y, z) {
 export function setBlock(x, y, z, type) {
   const blockKey = getBlockKey(x, y, z);
   changedBlocks.set(blockKey, type);
-  saveChangedBlocks(changedBlocks); // [NEW] 바꿀 때마다 저장해, 창을 갑자기 닫아도 남게 한다
+  saveChangedBlocks(changedBlocks); // 바꿀 때마다 저장해, 창을 갑자기 닫아도 남게 한다
   // 청크가 아직 없으면 기록만 남긴다. 나중에 청크를 만들 때 이 기록이 반영된다
   const chunk = getChunkAt(x, z);
   if (chunk) addBlockToChunk(chunk, blockKey, type);
@@ -171,19 +171,19 @@ export function setBlock(x, y, z, type) {
 /**
  * 블록을 없애고, 플레이어가 부쉈다는 기록을 남긴다.
  *
- * @returns {string|undefined} [NEW] 부순 블록의 종류. 파편 색을 정하는 데 쓴다. 블록이 없었으면 undefined
+ * @returns {string|undefined} 부순 블록의 종류. 파편 색을 정하는 데 쓴다. 블록이 없었으면 undefined
  *
  * 주의: setBlock과 마찬가지로 화면은 refreshChunkAt()을 불러야 바뀐다.
  */
 export function removeBlock(x, y, z) {
   const blockKey = getBlockKey(x, y, z);
-  const removedType = blockMap.get(blockKey); // [NEW] 지우기 전에 종류를 기억해 둔다
+  const removedType = blockMap.get(blockKey); // 지우기 전에 종류를 기억해 둔다
   // 지우지 않고 null을 적는다. 그래야 "원래 있던 블록을 부쉈다"는 사실이 남는다
   changedBlocks.set(blockKey, null);
-  saveChangedBlocks(changedBlocks); // [NEW]
+  saveChangedBlocks(changedBlocks);
   const chunk = getChunkAt(x, z);
   if (chunk) removeBlockFromChunk(chunk, blockKey);
-  return removedType; // [NEW]
+  return removedType;
 }
 
 /**

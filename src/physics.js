@@ -1,7 +1,7 @@
 /**
  * physics.js
  * 역할: 움직이는 것(플레이어, 좀비)에 중력을 주고, 블록에 부딪히면 멈추게 한다.
- * 사용처: src/player.js 에서 import 한다. (Part 9에서 좀비도 함께 쓴다)
+ * 사용처: src/player.js(플레이어), main.js(좀비) 에서 import 한다.
  * 의존: src/config.js, src/world.js
  *
  * NOTE: 여기서 player.js를 import 하면 안 된다 (순환 import).

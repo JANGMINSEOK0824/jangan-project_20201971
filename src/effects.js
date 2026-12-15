@@ -11,16 +11,16 @@ import { state } from './state.js';
 import { scene } from './scene.js';
 
 // ===== 10. 효과 =====
-// [NEW] 지금 날아가고 있는 파편 묶음 목록. 블록 하나를 부술 때마다 한 묶음이 생긴다
+// 지금 날아가고 있는 파편 묶음 목록. 블록 하나를 부술 때마다 한 묶음이 생긴다
 const particleBursts = [];
 
-// [NEW] 모든 파편이 같이 쓰는 작은 상자 모양. 한 번만 만들고 비우지 않는다 (블록 재질과 같은 이유)
+// 모든 파편이 같이 쓰는 작은 상자 모양. 한 번만 만들고 비우지 않는다 (블록 재질과 같은 이유)
 const particleGeometry = new THREE.BoxGeometry(
   CONFIG.PARTICLE_SIZE, CONFIG.PARTICLE_SIZE, CONFIG.PARTICLE_SIZE
 );
 
 /**
- * [NEW] (x, y, z) 자리에서 부순 블록과 같은 색의 파편을 사방으로 튀긴다.
+ * (x, y, z) 자리에서 부순 블록과 같은 색의 파편을 사방으로 튀긴다.
  *
  * @param {number} x - 부순 블록의 좌표
  * @param {number} y
@@ -42,7 +42,7 @@ export function spawnBreakParticles(x, y, z, type) {
   particleBursts.push(burst);
 }
 
-/** [NEW] 파편 하나가 처음 튀어 나가는 속도. 옆으로는 아무 방향이나, 위로는 조금 더 세게 튄다. */
+/** 파편 하나가 처음 튀어 나가는 속도. 옆으로는 아무 방향이나, 위로는 조금 더 세게 튄다. */
 function createParticleVelocity() {
   const speed = CONFIG.PARTICLE_SPEED;
   return new THREE.Vector3(
@@ -53,7 +53,7 @@ function createParticleVelocity() {
 }
 
 /**
- * [NEW] 모든 파편을 dt초만큼 움직이고, 수명이 다한 묶음은 정리한다.
+ * 모든 파편을 dt초만큼 움직이고, 수명이 다한 묶음은 정리한다.
  *
  * @param {number} dt - 지난 프레임부터 흐른 시간(초)
  */
@@ -74,7 +74,7 @@ export function updateParticles(dt) {
   }
 }
 
-/** [NEW] 묶음 안의 파편들에 중력을 주어 움직이고, 수명이 다해 갈수록 작게 만든다. */
+/** 묶음 안의 파편들에 중력을 주어 움직이고, 수명이 다해 갈수록 작게 만든다. */
 function moveParticleBurst(burst, dt) {
   // 1에서 시작해 0으로 줄어드는 값. 갑자기 툭 사라지지 않고 점점 작아지다 사라지게 한다
   const remainingRatio = 1 - burst.ageSec / CONFIG.PARTICLE_LIFETIME_SEC;
@@ -85,7 +85,7 @@ function moveParticleBurst(burst, dt) {
   }
 }
 
-/** [NEW] 묶음의 파편을 무대에서 빼고 재질 메모리를 비운다. */
+/** 묶음의 파편을 무대에서 빼고 재질 메모리를 비운다. */
 function disposeParticleBurst(burst) {
   for (const { mesh } of burst.pieces) scene.remove(mesh);
   // 이 묶음만 쓰던 재질이라 여기서 비운다. 모양(particleGeometry)은 모든 파편이 같이 쓰므로 비우지 않는다

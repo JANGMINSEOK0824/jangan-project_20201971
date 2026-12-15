@@ -11,12 +11,12 @@
 import { CONFIG } from './config.js';
 
 // ===== 9. 저장 =====
-// [NEW] 블록 좌표 키 모양: 정수 세 개를 쉼표로 이은 것. 예: "10,5,-3"
+// 블록 좌표 키 모양: 정수 세 개를 쉼표로 이은 것. 예: "10,5,-3"
 // 정규식(RegExp)은 글자 모양을 검사하는 틀이다. -? 는 "빼기 기호가 있어도 되고 없어도 됨", \d+ 는 "숫자 한 개 이상"
 const BLOCK_KEY_PATTERN = /^-?\d+,-?\d+,-?\d+$/;
 
 /**
- * [NEW] 바꾼 블록 기록을 저장한다.
+ * 바꾼 블록 기록을 저장한다.
  *
  * @param {Map<string, string|null>} changedBlocks - "x,y,z" → 블록 종류 또는 null(부숨)
  *
@@ -38,7 +38,7 @@ export function saveChangedBlocks(changedBlocks) {
 }
 
 /**
- * [NEW] 저장된 블록 기록을 읽어 온다. 기록이 없거나 깨져 있으면 빈 기록을 돌려준다.
+ * 저장된 블록 기록을 읽어 온다. 기록이 없거나 깨져 있으면 빈 기록을 돌려준다.
  *
  * @returns {Map<string, string|null>} "x,y,z" → 블록 종류 또는 null(부숨)
  */
@@ -55,7 +55,7 @@ export function loadChangedBlocks() {
   }
 }
 
-/** [NEW] 저장된 블록 기록을 지운다. R키로 초기화할 때 쓴다. */
+/** 저장된 블록 기록을 지운다. R키로 초기화할 때 쓴다. */
 export function clearSavedBlocks() {
   try {
     localStorage.removeItem(CONFIG.SAVE_KEY);
@@ -65,7 +65,7 @@ export function clearSavedBlocks() {
 }
 
 /**
- * [NEW] 읽어 온 저장 데이터를 검사해, 올바른 항목만 Map에 담는다.
+ * 읽어 온 저장 데이터를 검사해, 올바른 항목만 Map에 담는다.
  *
  * 저장소는 누구나 F12로 고칠 수 있다. 믿지 않고 하나씩 검사해야,
  * 이상한 값이 섞여도 그 항목만 버리고 나머지는 살릴 수 있다.
@@ -91,7 +91,7 @@ function parseSaveData(saveData) {
   return changedBlocks;
 }
 
-/** [NEW] 키가 "x,y,z" 모양이고, 값이 null(부숨)이거나 있는 블록 종류이면 true를 돌려준다. */
+/** 키가 "x,y,z" 모양이고, 값이 null(부숨)이거나 있는 블록 종류이면 true를 돌려준다. */
 function isValidSavedBlock(blockKey, type) {
   if (!BLOCK_KEY_PATTERN.test(blockKey)) return false;
   if (type === null) return true;

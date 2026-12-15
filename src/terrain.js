@@ -1,7 +1,7 @@
 /**
  * terrain.js
  * 역할: 어느 자리에 얼마나 높은 땅이 있고, 어떤 종류의 블록인지 계산한다. (계산만 하고 그리지는 않는다)
- * 사용처: src/world.js 에서 import 한다.
+ * 사용처: src/world.js, main.js(좀비가 나타날 땅 높이) 에서 import 한다.
  * 의존: Three.js (주소와 버전은 index.html 의 importmap 에 적혀 있다), src/config.js
  */
 
@@ -53,6 +53,9 @@ export function getTerrainHeight(x, z) {
  * @returns {string} 블록 종류
  */
 export function getBlockTypeAt(y, surfaceY) {
-  // TODO: Part 9에서 y와 surfaceY를 비교해 눈·흙·돌을 나눈다. 지금은 잔디뿐이라 쓰지 않는다
-  return 'grass';
+  // [NEW] 맨 위 블록: 높은 산이면 눈, 아니면 잔디
+  if (y === surfaceY) return surfaceY >= CONFIG.SNOW_HEIGHT ? 'snow' : 'grass';
+  // [NEW] 맨 위 바로 아래 몇 칸은 흙, 그보다 깊은 땅속은 돌
+  if (y >= surfaceY - CONFIG.DIRT_DEPTH) return 'dirt';
+  return 'stone';
 }

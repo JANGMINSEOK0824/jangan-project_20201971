@@ -20,8 +20,8 @@ import {
 } from './world.js';
 import { findOverlappingBlock, moveWithCollision } from './physics.js';
 import { setInventoryVisible, updateInventoryBar } from './ui.js';
-import { clearSavedBlocks } from './storage.js'; // [NEW]
-import { spawnBreakParticles } from './effects.js'; // [NEW]
+import { clearSavedBlocks } from './storage.js';
+import { spawnBreakParticles } from './effects.js';
 
 // ===== 5. 블록 조작 (플레이어의 클릭) =====
 // 브라우저가 정해 둔 마우스 버튼 번호 (event.button 값)
@@ -51,9 +51,9 @@ function breakTargetBlock() {
   if (!target) return;
 
   const { x, y, z } = target.position;
-  const removedType = removeBlock(x, y, z); // [NEW] 부순 블록의 종류를 받아 둔다
+  const removedType = removeBlock(x, y, z); // 부순 블록의 종류를 받아 둔다
   refreshChunkAt(x, z); // 바뀐 청크만 다시 그린다
-  spawnBreakParticles(x, y, z, removedType); // [NEW] 같은 색의 파편을 튀긴다
+  spawnBreakParticles(x, y, z, removedType); // 같은 색의 파편을 튀긴다
 }
 
 /** 조준한 면의 바깥쪽에 블록을 놓는다. */
@@ -104,7 +104,7 @@ const crosshair = document.getElementById('crosshair'); // 화면 가운데 조�
 const pressedKeys = new Set();
 // 키보드 윗줄 숫자키의 코드는 모두 이 글자로 시작한다
 const DIGIT_KEY_PREFIX = 'Digit';
-// [NEW] 저장 초기화 키
+// 저장 초기화 키
 const RESET_KEY = 'KeyR';
 
 // 계산용 방향. 매 프레임 새로 만들면 메모리가 낭비되므로 한 번 만들어 계속 쓴다
@@ -156,11 +156,11 @@ window.addEventListener('keyup', (event) => pressedKeys.delete(event.code));
 function handleKeyDown(event) {
   pressedKeys.add(event.code);
   selectBlockByKey(event.code);
-  if (event.code === RESET_KEY && state.isPlaying) resetSavedWorld(); // [NEW]
+  if (event.code === RESET_KEY && state.isPlaying) resetSavedWorld();
 }
 
 /**
- * [NEW] 저장된 블록 기록을 지우고 처음 지형으로 다시 시작한다.
+ * 저장된 블록 기록을 지우고 처음 지형으로 다시 시작한다.
  *
  * R은 W 바로 옆이라 걷다가 잘못 누르기 쉽다. 그래서 한 번 더 묻는다.
  * NOTE: 확인 창이 뜨면 브라우저가 마우스 잠금을 풀어 시작 화면이 나온다. 정상이다.
