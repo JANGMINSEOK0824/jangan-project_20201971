@@ -1,7 +1,7 @@
 /**
  * config.js
  * 역할: 게임의 느낌을 바꾸는 설정값(CONFIG)을 모아 둔다.
- * 사용처: src/scene.js, src/terrain.js, src/block-materials.js, src/world.js, src/physics.js, src/player.js, main.js 에서 import 한다.
+ * 사용처: src/scene.js, src/terrain.js, src/block-materials.js, src/world.js, src/physics.js, src/ui.js, src/player.js, main.js 에서 import 한다.
  * 의존: 없음
  */
 
@@ -15,9 +15,9 @@ export const CONFIG = {
   SKY_COLOR: 0x87ceeb,    // 하늘색 (0x 뒤는 CSS의 #87ceeb 와 같은 색 번호)
   LIGHT_INTENSITY: 1.5,   // 사방에서 고르게 비추는 빛의 세기. 그늘진 면의 밝기가 됨
   SUN_INTENSITY: 2,       // 한쪽에서 비추는 햇빛의 세기. 클수록 면마다 밝기 차이가 커짐
-  CHUNK_SIZE: 16,         // [NEW] 청크 한 변 길이 (블록). 지형을 이 크기의 조각으로 나눠 만들고 지움
-  RENDER_DISTANCE: 3,     // [NEW] 내 청크에서 몇 청크까지 보일지 (1 이상). 클수록 멀리 보이지만 느려짐
-  CHUNKS_PER_FRAME: 1,    // [NEW] 한 프레임에 새로 만드는 청크 수. 크면 빨리 채워지지만 걸을 때 멈칫할 수 있음
+  CHUNK_SIZE: 16,         // 청크 한 변 길이 (블록). 지형을 이 크기의 조각으로 나눠 만들고 지움
+  RENDER_DISTANCE: 3,     // 내 청크에서 몇 청크까지 보일지 (1 이상). 클수록 멀리 보이지만 느려짐
+  CHUNKS_PER_FRAME: 1,    // 한 프레임에 새로 만드는 청크 수. 크면 빨리 채워지지만 걸을 때 멈칫할 수 있음
   MAX_TERRAIN_HEIGHT: 24, // 가장 높은 산에 쌓이는 블록 수
   NOISE_SCALE: 0.03,      // 작을수록 산이 넓고 완만함
   TERRAIN_SEED: 1,        // 지형 번호. 같은 번호면 늘 같은 지형이 나옴
@@ -38,5 +38,34 @@ export const CONFIG = {
         bottom: 'assets/textures/dirt.png',
       },
     },
+    // [NEW] 나무: 위아래는 나이테, 옆은 나무껍질
+    wood: {
+      color: 0x8c663f,
+      textures: {
+        top: 'assets/textures/wood-top.png',
+        side: 'assets/textures/wood-side.png',
+        bottom: 'assets/textures/wood-top.png',
+      },
+    },
+    // [NEW] 돌: 여섯 면이 모두 같다
+    stone: {
+      color: 0x8a8a8e,
+      textures: {
+        top: 'assets/textures/stone.png',
+        side: 'assets/textures/stone.png',
+        bottom: 'assets/textures/stone.png',
+      },
+    },
+    // [NEW] 벽돌: 여섯 면이 모두 같다
+    brick: {
+      color: 0xa4503c,
+      textures: {
+        top: 'assets/textures/brick.png',
+        side: 'assets/textures/brick.png',
+        bottom: 'assets/textures/brick.png',
+      },
+    },
   },
+  // [NEW] 인벤토리 칸의 순서. 첫 번째가 숫자키 1번이다. 위 BLOCK_TYPES에 있는 이름만 적는다
+  INVENTORY_BLOCK_TYPES: ['grass', 'wood', 'stone', 'brick'],
 };

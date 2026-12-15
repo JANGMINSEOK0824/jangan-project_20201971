@@ -1,6 +1,6 @@
 /*
  * style.css
- * 역할: 게임 화면, 시작 안내 화면, 조준점의 모양을 정한다.
+ * 역할: 게임 화면, 시작 안내 화면, 조준점, 인벤토리의 모양을 정한다.
  * 사용처: index.html 에서 <link> 로 불러온다.
  */
 
@@ -48,7 +48,6 @@ canvas {
 }
 
 /* ===== 3. 조준점 ===== */
-/* [NEW] 구역 전체가 Part 3에서 새로 생겼다 */
 #crosshair {
   /* 왼쪽 위 모서리를 화면 정가운데에 둔다. 크기가 없는 점이라 따로 보정하지 않아도 된다 */
   position: fixed;
@@ -58,7 +57,7 @@ canvas {
   pointer-events: none;
 }
 
-/* [NEW] 막대 두 개를 겹쳐 + 모양을 만든다. ::before 와 ::after 는 CSS가 덧붙이는 가짜 요소다 */
+/* 막대 두 개를 겹쳐 + 모양을 만든다. ::before 와 ::after 는 CSS가 덧붙이는 가짜 요소다 */
 #crosshair::before,
 #crosshair::after {
   content: '';
@@ -70,19 +69,68 @@ canvas {
   box-shadow: 0 0 2px black;
 }
 
-/* [NEW] 가로 막대 */
+/* 가로 막대 */
 #crosshair::before {
   width: 20px;
   height: 2px;
 }
 
-/* [NEW] 세로 막대 */
+/* 세로 막대 */
 #crosshair::after {
   width: 2px;
   height: 20px;
 }
 
-/* [NEW] 게임 중이 아닐 때 조준점을 숨기는 상태 */
+/* 게임 중이 아닐 때 조준점을 숨기는 상태 */
 #crosshair.is-hidden {
   display: none;
+}
+
+/* ===== 4. 인벤토리 ===== */
+/* [NEW] 구역 전체가 Part 7에서 새로 생겼다 */
+#inventory-bar {
+  /* 화면 아래 가운데에 고정한다. left: 50%만 쓰면 왼쪽 끝이 가운데에 오므로 절반만큼 되돌린다 */
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+
+  /* 칸들을 가로로 나란히 놓는다 */
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  background: rgba(0, 0, 0, 0.5);
+  /* 인벤토리가 마우스 클릭을 가로채지 않게 한다 */
+  pointer-events: none;
+}
+
+/* 게임 중이 아닐 때 인벤토리를 숨기는 상태 */
+#inventory-bar.is-hidden {
+  display: none;
+}
+
+/* 블록 한 종류를 보여 주는 칸. 색과 그림은 src/ui.js가 넣는다 */
+.inventory-slot {
+  width: 56px;
+  height: 56px;
+  /* 테두리까지 포함해 56px로 맞춘다. 그래야 고른 칸의 테두리가 바뀌어도 크기가 그대로다 */
+  box-sizing: border-box;
+  border: 4px solid rgba(255, 255, 255, 0.4);
+  padding: 2px 4px;
+
+  /* 16×16 그림을 칸에 꽉 채우되, 점 사이를 섞지 않아 또렷하게 보이게 한다 */
+  background-size: cover;
+  background-origin: border-box;
+  image-rendering: pixelated;
+
+  /* 칸 번호. 밝은 그림 위에서도 읽히도록 검은 그림자를 두른다 */
+  color: white;
+  font-size: 14px;
+  font-weight: bold;
+  text-shadow: 0 0 3px black, 0 0 3px black;
+}
+
+/* 지금 고른 칸 */
+.inventory-slot.is-selected {
+  border-color: red;
 }

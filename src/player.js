@@ -2,7 +2,7 @@
  * player.js
  * 역할: 키보드·마우스 입력, 플레이어 이동, 클릭으로 블록 부수기·놓기를 담당한다.
  * 사용처: main.js 에서 import 한다.
- * 의존: Three.js (주소와 버전은 index.html 의 importmap 에 적혀 있다), src/config.js, src/state.js, src/scene.js, src/world.js, src/physics.js
+ * 의존: Three.js (주소와 버전은 index.html 의 importmap 에 적혀 있다), src/config.js, src/state.js, src/scene.js, src/world.js, src/physics.js, src/ui.js
  */
 
 import * as THREE from 'three';
@@ -11,14 +11,15 @@ import { CONFIG } from './config.js';
 import { state } from './state.js';
 import { camera, renderer } from './scene.js';
 import {
-  buildNearbyChunks, // [NEW]
+  buildNearbyChunks,
   getTargetBlock,
   isSolidBlock,
-  refreshChunkAt, // [NEW]
+  refreshChunkAt,
   removeBlock,
   setBlock,
 } from './world.js';
 import { findOverlappingBlock, moveWithCollision } from './physics.js';
+import { setInventoryVisible, updateInventoryBar } from './ui.js'; // [NEW]
 
 // ===== 5. 블록 조작 (플레이어의 클릭) =====
 // 브라우저가 정해 둔 마우스 버튼 번호 (event.button 값)
@@ -49,7 +50,7 @@ function breakTargetBlock() {
 
   const { x, y, z } = target.position;
   removeBlock(x, y, z);
-  refreshChunkAt(x, z); // [NEW] 바뀐 청크만 다시 그린다
+  refreshChunkAt(x, z); // 바뀐 청크만 다시 그린다
 }
 
 /** 조준한 면의 바깥쪽에 블록을 놓는다. */
@@ -62,9 +63,8 @@ function placeBlockOnTarget() {
   // 몸과 겹치는 자리에 놓으면 블록 속에 갇힌다
   if (isSolidBlock(x, y, z) || isOverlappingPlayer(x, y, z)) return;
 
-  // TODO: Part 7에서 인벤토리로 고른 종류를 놓는다. 지금은 잔디 하나뿐이다
-  setBlock(x, y, z, 'grass');
-  refreshChunkAt(x, z); // [NEW] 바뀐 청크만 다시 그린다
+  setBlock(x, y, z, state.selectedBlockType); // [NEW] 인벤토리에서 고른 종류를 놓는다
+  refreshChunkAt(x, z); // 바뀐 청크만 다시 그린다
 }
 
 /** 마우스 버튼에 따라 블록을 부수거나 놓는다. */
@@ -83,7 +83,7 @@ window.addEventListener('contextmenu', (event) => event.preventDefault());
 // position은 발바닥 위치다. 눈(카메라)은 여기서 EYE_HEIGHT 만큼 위에 있다.
 // Vector3는 x, y, z 세 숫자를 묶은 것으로, 처음 값은 모두 0이다.
 // moveWithCollision이 쓰는 entity 모양(design.md 5-4)이다. 좀비도 같은 모양으로 만든다
-export const player = { // [NEW] main.js가 위치를 보고 청크를 만들 수 있게 내보낸다
+export const player = { // main.js가 위치를 보고 청크를 만들 수 있게 내보낸다
   position: new THREE.Vector3(),
   velocity: new THREE.Vector3(), // 1초 동안 움직일 방향과 거리
   width: 0.6,  // 몸의 가로·앞뒤 두께 (블록)
@@ -99,6 +99,8 @@ const crosshair = document.getElementById('crosshair'); // 화면 가운데 조�
 
 // 지금 눌려 있는 키 목록. Set은 같은 값을 두 번 담지 않는 주머니다.
 const pressedKeys = new Set();
+// [NEW] 키보드 윗줄 숫자키의 코드는 모두 이 글자로 시작한다
+const DIGIT_KEY_PREFIX = 'Digit';
 
 // 계산용 방향. 매 프레임 새로 만들면 메모리가 낭비되므로 한 번 만들어 계속 쓴다
 const UP_DIRECTION = new THREE.Vector3(0, 1, 0);
@@ -112,7 +114,7 @@ function movePlayerToStart() {
   player.position.set(0, CONFIG.MAX_TERRAIN_HEIGHT, 0);
   // 떨어지던 속도를 비우지 않으면 돌아오자마자 아주 빠르게 떨어진다
   player.velocity.set(0, 0, 0);
-  // [NEW] 멀리서 돌아왔다면 이곳의 청크는 정리되어 없다. 땅부터 만들어야 다시 추락하지 않는다
+  // 멀리서 돌아왔다면 이곳의 청크는 정리되어 없다. 땅부터 만들어야 다시 추락하지 않는다
   buildNearbyChunks(player.position);
   // 이 자리에 높은 탑을 쌓아 두었다면 블록 속에 갇힌다. 빈자리가 나올 때까지 올린다
   while (findOverlappingBlock(player)) player.position.y += 1;
@@ -123,6 +125,7 @@ function handleLock() {
   state.isPlaying = true;
   startScreen.classList.add('is-hidden');
   crosshair.classList.remove('is-hidden');
+  setInventoryVisible(true); // [NEW]
 }
 
 /** ESC 등으로 마우스가 풀리면 게임을 멈추고 안내 화면을 다시 보여 준다. */
@@ -132,6 +135,7 @@ function handleUnlock() {
   pressedKeys.clear();
   startScreen.classList.remove('is-hidden');
   crosshair.classList.add('is-hidden');
+  setInventoryVisible(false); // [NEW]
 }
 
 // 브라우저는 사용자가 직접 클릭했을 때만 마우스 잠금을 허락한다
@@ -140,8 +144,33 @@ controls.addEventListener('lock', handleLock);
 controls.addEventListener('unlock', handleUnlock);
 
 // event.key('w') 대신 event.code('KeyW')를 쓴다. 한글 입력 상태에서도 같은 값이 나오기 때문이다
-window.addEventListener('keydown', (event) => pressedKeys.add(event.code));
+window.addEventListener('keydown', handleKeyDown); // [NEW]
 window.addEventListener('keyup', (event) => pressedKeys.delete(event.code));
+
+/** [NEW] 눌린 키를 기억하고, 숫자키라면 블록 종류를 고른다. */
+function handleKeyDown(event) {
+  pressedKeys.add(event.code);
+  selectBlockByKey(event.code);
+}
+
+/**
+ * [NEW] 숫자키 번호에 해당하는 블록 종류를 고른다. 숫자키가 아니면 아무 일도 하지 않는다.
+ *
+ * @param {string} keyCode - 눌린 키의 코드. 키보드 윗줄 숫자키는 'Digit1'처럼 나온다
+ */
+function selectBlockByKey(keyCode) {
+  // 인벤토리가 보이지 않을 때 바뀌면 왜 바뀌었는지 알 수 없으므로 게임 중에만 받는다
+  if (!state.isPlaying || !keyCode.startsWith(DIGIT_KEY_PREFIX)) return;
+
+  // 'Digit2'에서 2만 잘라낸다. 목록은 0번부터 세므로 1을 뺀다
+  const slotIndex = Number(keyCode.slice(DIGIT_KEY_PREFIX.length)) - 1;
+  const blockType = CONFIG.INVENTORY_BLOCK_TYPES[slotIndex];
+  // 5번처럼 칸이 없는 숫자는 undefined가 나온다
+  if (!blockType) return;
+
+  state.selectedBlockType = blockType;
+  updateInventoryBar();
+}
 
 /**
  * 반대 방향의 두 키를 보고 -1, 0, 1 중 하나를 돌려준다.
@@ -194,9 +223,9 @@ export function handleInput() {
 export function updatePlayer(dt) {
   // 시작 전이나 ESC로 멈춘 동안에는 떨어지지 않는다. 카메라는 시작 화면에도 필요해 아래에서 늘 맞춘다
   if (state.isPlaying) {
-    buildNearbyChunks(player.position); // [NEW] 땅이 없는 곳으로 걸어 들어가지 않게 먼저 만든다
+    buildNearbyChunks(player.position); // 땅이 없는 곳으로 걸어 들어가지 않게 먼저 만든다
     moveWithCollision(player, dt);
-    // [NEW] 바닥 구멍으로 떨어지면 멈출 곳이 없다. 시작 위치로 돌려보낸다
+    // 바닥 구멍으로 떨어지면 멈출 곳이 없다. 시작 위치로 돌려보낸다
     if (player.position.y < CONFIG.FALL_LIMIT_Y) movePlayerToStart();
   }
   camera.position.copy(player.position);

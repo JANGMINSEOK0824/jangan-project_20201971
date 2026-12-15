@@ -15,10 +15,10 @@ import { getBlockTypeAt, getTerrainHeight } from './terrain.js';
 import { createBlockMaterials } from './block-materials.js';
 
 // ===== 4. 지형 =====
-// 지금은 화면에 잔디 블록만 있으므로 잔디 재질만 만든다
-const grassMaterials = createBlockMaterials('grass');
+// [NEW] 블록 종류 → 그 종류의 재질 6개. 모든 청크가 같이 쓰므로 종류마다 한 번만 만든다
+const materialsByType = createMaterialsByType();
 
-// [NEW] 지금 만들어져 있는 청크의 모든 블록 지도: "x,y,z" → 블록 종류. 예: "10,5,-3" → 'grass'
+// 지금 만들어져 있는 청크의 모든 블록 지도: "x,y,z" → 블록 종류. 예: "10,5,-3" → 'grass'
 // Map은 키를 주면 값을 바로 찾아 주는 사전이다 (ABAP의 HASHED TABLE과 비슷)
 const blockMap = new Map();
 
@@ -28,6 +28,15 @@ const NEIGHBOR_OFFSETS = [
   [0, 1, 0], [0, -1, 0], // 위아래
   [0, 0, 1], [0, 0, -1], // 앞뒤
 ];
+
+/** [NEW] CONFIG.BLOCK_TYPES에 있는 모든 종류의 재질을 미리 만들어 둔다. */
+function createMaterialsByType() {
+  const materials = new Map();
+  for (const blockType of Object.keys(CONFIG.BLOCK_TYPES)) {
+    materials.set(blockType, createBlockMaterials(blockType));
+  }
+  return materials;
+}
 
 /**
  * 블록 좌표를 blockMap에서 쓰는 글자 키로 바꾼다.
@@ -39,18 +48,18 @@ function getBlockKey(x, y, z) {
 }
 
 /**
- * [NEW] 그 자리에 블록이 있는지(또는 청크를 만들면 있게 될지) 알려 준다.
+ * 그 자리에 블록이 있는지(또는 청크를 만들면 있게 될지) 알려 준다.
  *
  * 옆 청크가 아직 없어도 답을 알 수 있다. 같은 자리의 땅 높이는 언제 계산해도 같기 때문이다.
  * 이 덕분에 청크 경계의 땅속에 쓸데없는 벽을 그리지 않는다.
  */
 function hasBlockAt(x, y, z) {
   const blockKey = getBlockKey(x, y, z);
-  // [NEW] 만들어진 청크라면 blockMap이 정답이다
+  // 만들어진 청크라면 blockMap이 정답이다
   if (blockMap.has(blockKey)) return true;
   if (getChunkAt(x, z)) return false;
 
-  // [NEW] 아직 없는 청크: 플레이어가 바꾼 기록을 먼저 보고, 없으면 자연 지형의 높이로 판단한다
+  // 아직 없는 청크: 플레이어가 바꾼 기록을 먼저 보고, 없으면 자연 지형의 높이로 판단한다
   if (changedBlocks.has(blockKey)) return changedBlocks.get(blockKey) !== null;
   return y >= 0 && y <= getTerrainHeight(x, z);
 }
@@ -58,48 +67,70 @@ function hasBlockAt(x, y, z) {
 /** 여섯 옆 칸 중 하나라도 비어 있으면(겉으로 드러났으면) true를 돌려준다. */
 function isExposedBlock(x, y, z) {
   return NEIGHBOR_OFFSETS.some(
-    ([dx, dy, dz]) => !hasBlockAt(x + dx, y + dy, z + dz) // [NEW] 옆 청크까지 생각해서 확인
+    ([dx, dy, dz]) => !hasBlockAt(x + dx, y + dy, z + dz) // 옆 청크까지 생각해서 확인
   );
 }
 
 /**
- * [NEW] 청크 하나의 블록 중에서 겉으로 드러난 블록의 좌표만 골라낸다.
+ * [NEW] 청크 하나의 블록 중에서 겉으로 드러난 것만 골라, 종류별로 나눠 담는다.
  *
  * @param {Set<string>} blockKeys - 청크가 가진 블록의 키 목록
- * @returns {number[][]} [x, y, z] 좌표 목록
+ * @returns {Map<string, number[][]>} 종류 → [x, y, z] 좌표 목록. 예: 'grass' → [[0, 5, 2], ...]
  *
  * PERF: 사방이 막힌 땅속 블록은 어차피 보이지 않는다. 빼면 그릴 양이 크게 줄어든다.
  */
-function getExposedBlocks(blockKeys) {
-  // "10,5,-3" 같은 키를 쉼표로 잘라 숫자 [10, 5, -3]으로 되돌린다
-  const allPositions = [...blockKeys].map((key) => key.split(',').map(Number)); // [NEW] 청크 안의 블록만
-  return allPositions.filter(([x, y, z]) => isExposedBlock(x, y, z));
+function getExposedBlocksByType(blockKeys) {
+  const positionsByType = new Map();
+  for (const blockKey of blockKeys) {
+    // "10,5,-3" 같은 키를 쉼표로 잘라 숫자 10, 5, -3으로 되돌린다
+    const [x, y, z] = blockKey.split(',').map(Number);
+    if (!isExposedBlock(x, y, z)) continue;
+
+    const blockType = blockMap.get(blockKey);
+    // 처음 나온 종류라면 빈 목록부터 만든다
+    if (!positionsByType.has(blockType)) positionsByType.set(blockType, []);
+    positionsByType.get(blockType).push([x, y, z]);
+  }
+  return positionsByType;
 }
 
 /**
- * [NEW] 청크 하나의 겉면 블록을 모두 담은 물체를 만든다.
+ * [NEW] 같은 종류의 블록을 모두 담은 물체 하나를 만든다.
  *
- * @param {Set<string>} blockKeys - 청크가 가진 블록의 키 목록
- * @returns {THREE.InstancedMesh} 블록 수백 개가 들어 있는 물체 하나
+ * @param {string} blockType - 블록 종류
+ * @param {number[][]} positions - 블록들의 [x, y, z] 좌표 목록
+ * @returns {THREE.InstancedMesh} 블록 여러 개가 들어 있는 물체
  *
  * PERF: 블록마다 Mesh를 만들면 그래픽카드에 그리기 명령을 수천 번 보내야 해서 느리다.
  *       InstancedMesh는 같은 모양을 "위치 목록"과 함께 한꺼번에 그린다.
- *       면마다 재질이 달라 명령은 청크마다 여섯 번이지만, 블록 수가 늘어도 여섯 번 그대로다.
+ *       면마다 재질이 달라 명령은 여섯 번이지만, 블록 수가 늘어도 여섯 번 그대로다.
  */
-function createChunkMesh(blockKeys) {
-  const exposedBlocks = getExposedBlocks(blockKeys);
+function createBlockMesh(blockType, positions) {
   // 가로·세로·높이가 1인 상자. 위치를 정수로 놓으면 빈틈없이 맞붙는다
   const geometry = new THREE.BoxGeometry(1, 1, 1);
   // 재질을 배열로 주면 면마다 다른 재질이 입혀진다
-  const chunkMesh = new THREE.InstancedMesh(geometry, grassMaterials, exposedBlocks.length);
+  const materials = materialsByType.get(blockType); // [NEW] 종류에 맞는 재질을 꺼내 쓴다
+  const blockMesh = new THREE.InstancedMesh(geometry, materials, positions.length);
 
   // Matrix4는 위치·회전·크기를 한 번에 담는 숫자표다. 여기서는 위치만 적는다
   const blockMatrix = new THREE.Matrix4();
-  exposedBlocks.forEach(([x, y, z], index) => {
+  positions.forEach(([x, y, z], index) => {
     blockMatrix.makeTranslation(x, y, z);
-    chunkMesh.setMatrixAt(index, blockMatrix);
+    blockMesh.setMatrixAt(index, blockMatrix);
   });
-  return chunkMesh;
+  return blockMesh;
+}
+
+/**
+ * [NEW] 청크 하나를 그리는 데 필요한 물체를 종류마다 하나씩 만든다.
+ *
+ * InstancedMesh 하나에는 재질을 한 벌만 입힐 수 있어서, 종류가 다르면 물체도 나눠야 한다.
+ */
+function createChunkMeshes(blockKeys) {
+  const positionsByType = getExposedBlocksByType(blockKeys);
+  return [...positionsByType].map(
+    ([blockType, positions]) => createBlockMesh(blockType, positions)
+  );
 }
 
 // ===== 5. 블록 조작 =====
@@ -122,13 +153,13 @@ export function isSolidBlock(x, y, z) {
 /**
  * 블록을 놓고, 플레이어가 바꿨다는 기록을 남긴다.
  *
- * 주의: 지도만 바꾼다. 화면에 보이게 하려면 refreshChunkAt()을 불러야 한다. [NEW]
+ * 주의: 지도만 바꾼다. 화면에 보이게 하려면 refreshChunkAt()을 불러야 한다.
  *       나눠 둔 이유는 여러 블록을 바꿀 때 마지막에 한 번만 다시 그리기 위해서다.
  */
 export function setBlock(x, y, z, type) {
   const blockKey = getBlockKey(x, y, z);
   changedBlocks.set(blockKey, type);
-  // [NEW] 청크가 아직 없으면 기록만 남긴다. 나중에 청크를 만들 때 이 기록이 반영된다
+  // 청크가 아직 없으면 기록만 남긴다. 나중에 청크를 만들 때 이 기록이 반영된다
   const chunk = getChunkAt(x, z);
   if (chunk) addBlockToChunk(chunk, blockKey, type);
 }
@@ -136,14 +167,14 @@ export function setBlock(x, y, z, type) {
 /**
  * 블록을 없애고, 플레이어가 부쉈다는 기록을 남긴다.
  *
- * 주의: setBlock과 마찬가지로 화면은 refreshChunkAt()을 불러야 바뀐다. [NEW]
+ * 주의: setBlock과 마찬가지로 화면은 refreshChunkAt()을 불러야 바뀐다.
  */
 export function removeBlock(x, y, z) {
   const blockKey = getBlockKey(x, y, z);
   // 지우지 않고 null을 적는다. 그래야 "원래 있던 블록을 부쉈다"는 사실이 남는다
   changedBlocks.set(blockKey, null);
-  const chunk = getChunkAt(x, z); // [NEW]
-  if (chunk) removeBlockFromChunk(chunk, blockKey); // [NEW]
+  const chunk = getChunkAt(x, z);
+  if (chunk) removeBlockFromChunk(chunk, blockKey);
 }
 
 /**
@@ -154,31 +185,32 @@ export function removeBlock(x, y, z) {
  */
 export function getTargetBlock() {
   raycaster.setFromCamera(SCREEN_CENTER, camera);
-  // [NEW] 여러 청크에 걸쳐 조준할 수 있으므로 모든 청크의 물체를 한꺼번에 검사한다
-  const chunkMeshes = [...chunkMap.values()].map((chunk) => chunk.mesh);
+  // 여러 청크에 걸쳐 조준할 수 있으므로 모든 청크의 물체를 한꺼번에 검사한다
+  // [NEW] 청크마다 물체가 여러 개다. flatMap은 목록 여러 개를 하나로 이어 붙인다
+  const chunkMeshes = [...chunkMap.values()].flatMap((chunk) => chunk.meshes);
   // 맞은 것들이 가까운 순서로 나온다. 맨 앞(0번)이 눈에 보이는 블록이다
-  const [nearestHit] = raycaster.intersectObjects(chunkMeshes); // [NEW]
+  const [nearestHit] = raycaster.intersectObjects(chunkMeshes);
   if (!nearestHit) return null;
 
   // instanceId는 "몇 번째 블록에 맞았는가"다. 그 블록의 위치표를 꺼내 좌표로 바꾼다
   const blockMatrix = new THREE.Matrix4();
-  nearestHit.object.getMatrixAt(nearestHit.instanceId, blockMatrix); // [NEW] object는 맞은 청크의 물체
+  nearestHit.object.getMatrixAt(nearestHit.instanceId, blockMatrix); // object는 맞은 물체
   const position = new THREE.Vector3().setFromMatrixPosition(blockMatrix);
   return { position, normal: nearestHit.face.normal };
 }
 
 // ===== 7. 청크 =====
-// [NEW] 구역 전체가 Part 6에서 새로 생겼다
 // 청크는 지형을 바둑판처럼 나눈 조각이다. 플레이어 주변 조각만 만들고 멀어지면 지워서, 끝없이 걸어도 느려지지 않는다
 
-// [NEW] 지금 만들어져 있는 청크: "cx,cz" → { cx, cz, blockKeys, mesh }
+// 지금 만들어져 있는 청크: "cx,cz" → { cx, cz, blockKeys, meshes }
 // blockKeys는 이 청크가 가진 블록의 키 목록이다. 청크를 지울 때 blockMap에서 무엇을 뺄지 알려 준다
+// [NEW] meshes는 이 청크를 그리는 물체 목록이다. 블록 종류마다 하나씩 들어 있다
 const chunkMap = new Map();
 
-// [NEW] 내 청크에서 본 주변 청크들의 위치. 가까운 순서로 늘어놓아 가까운 땅부터 생기게 한다
+// 내 청크에서 본 주변 청크들의 위치. 가까운 순서로 늘어놓아 가까운 땅부터 생기게 한다
 const CHUNK_OFFSETS = createChunkOffsets();
 
-/** [NEW] 렌더 거리 안의 청크 위치를 가까운 순서로 만들어 돌려준다. */
+/** 렌더 거리 안의 청크 위치를 가까운 순서로 만들어 돌려준다. */
 function createChunkOffsets() {
   const offsets = [];
   for (let dx = -CONFIG.RENDER_DISTANCE; dx <= CONFIG.RENDER_DISTANCE; dx++) {
@@ -190,13 +222,13 @@ function createChunkOffsets() {
   return offsets.sort((a, b) => (a.dx ** 2 + a.dz ** 2) - (b.dx ** 2 + b.dz ** 2));
 }
 
-/** [NEW] 청크 번호를 chunkMap에서 쓰는 글자 키로 바꾼다. 예: (0, -1) → "0,-1" */
+/** 청크 번호를 chunkMap에서 쓰는 글자 키로 바꾼다. 예: (0, -1) → "0,-1" */
 function getChunkKey(cx, cz) {
   return `${cx},${cz}`;
 }
 
 /**
- * [NEW] 블록 좌표가 어느 청크에 들어가는지 계산한다.
+ * 블록 좌표가 어느 청크에 들어가는지 계산한다.
  *
  * @param {number} x - 블록의 좌우 좌표 (정수)
  * @param {number} z - 블록의 앞뒤 좌표 (정수)
@@ -212,24 +244,24 @@ function getChunkCoord(x, z) {
   };
 }
 
-/** [NEW] (x, z) 자리의 청크를 돌려준다. 아직 만들지 않았으면 undefined가 나온다. */
+/** (x, z) 자리의 청크를 돌려준다. 아직 만들지 않았으면 undefined가 나온다. */
 function getChunkAt(x, z) {
   const { cx, cz } = getChunkCoord(x, z);
   return chunkMap.get(getChunkKey(cx, cz));
 }
 
-/** [NEW] 플레이어 위치가 있는 청크의 번호를 돌려준다. */
+/** 플레이어 위치가 있는 청크의 번호를 돌려준다. */
 function getPlayerChunkCoord(position) {
   // 블록은 정수 자리에서 양쪽으로 0.5씩 차지한다. 반올림해야 실제로 서 있는 블록의 좌표가 된다
   return getChunkCoord(Math.round(position.x), Math.round(position.z));
 }
 
-/** [NEW] 청크 하나를 만든다. 이미 있으면 아무 일도 하지 않는다. */
+/** 청크 하나를 만든다. 이미 있으면 아무 일도 하지 않는다. */
 function buildChunk(cx, cz) {
   const chunkKey = getChunkKey(cx, cz);
   if (chunkMap.has(chunkKey)) return;
 
-  const chunk = { cx, cz, blockKeys: new Set(), mesh: null };
+  const chunk = { cx, cz, blockKeys: new Set(), meshes: [] }; // [NEW] meshes
   // NOTE: 순서가 중요하다. 자연 지형 → 바꾼 기록 덮어쓰기 → 등록 → 그리기.
   //       기록을 먼저 넣으면 자연 지형이 그 위를 덮어, 부순 블록이 되살아난다
   fillNaturalBlocks(chunk);
@@ -238,7 +270,7 @@ function buildChunk(cx, cz) {
   redrawChunk(chunk);
 }
 
-/** [NEW] 청크의 모든 칸에 자연 지형 블록을 쌓는다. */
+/** 청크의 모든 칸에 자연 지형 블록을 쌓는다. */
 function fillNaturalBlocks(chunk) {
   const startX = chunk.cx * CONFIG.CHUNK_SIZE;
   const startZ = chunk.cz * CONFIG.CHUNK_SIZE;
@@ -249,7 +281,7 @@ function fillNaturalBlocks(chunk) {
   }
 }
 
-/** [NEW] (x, z) 자리에 바닥부터 지면까지 블록을 한 줄로 쌓는다. */
+/** (x, z) 자리에 바닥부터 지면까지 블록을 한 줄로 쌓는다. */
 function addTerrainColumn(chunk, x, z) {
   const surfaceY = getTerrainHeight(x, z);
   for (let y = 0; y <= surfaceY; y++) {
@@ -259,7 +291,7 @@ function addTerrainColumn(chunk, x, z) {
 }
 
 /**
- * [NEW] 플레이어가 바꾼 기록 중 이 청크에 있는 것을 지형 위에 덮어씌운다.
+ * 플레이어가 바꾼 기록 중 이 청크에 있는 것을 지형 위에 덮어씌운다.
  *
  * PERF: 기록 전체를 훑는다. 바꾼 블록이 수천 개일 때까지는 충분히 빠르다.
  */
@@ -275,38 +307,39 @@ function applyChangedBlocks(chunk) {
   }
 }
 
-/** [NEW] 블록을 전체 지도와 청크의 목록 양쪽에 넣는다. 한쪽만 고치면 청크를 지울 때 찌꺼기가 남는다. */
+/** 블록을 전체 지도와 청크의 목록 양쪽에 넣는다. 한쪽만 고치면 청크를 지울 때 찌꺼기가 남는다. */
 function addBlockToChunk(chunk, blockKey, type) {
   blockMap.set(blockKey, type);
   chunk.blockKeys.add(blockKey);
 }
 
-/** [NEW] 블록을 전체 지도와 청크의 목록 양쪽에서 뺀다. */
+/** 블록을 전체 지도와 청크의 목록 양쪽에서 뺀다. */
 function removeBlockFromChunk(chunk, blockKey) {
   blockMap.delete(blockKey);
   chunk.blockKeys.delete(blockKey);
 }
 
-/** [NEW] 청크의 블록 목록에 맞춰 화면의 물체를 새로 만들어 갈아 끼운다. */
+/** [NEW] 청크의 블록 목록에 맞춰 화면의 물체들을 새로 만들어 갈아 끼운다. */
 function redrawChunk(chunk) {
-  removeChunkMesh(chunk);
-  chunk.mesh = createChunkMesh(chunk.blockKeys);
-  scene.add(chunk.mesh);
+  removeChunkMeshes(chunk);
+  chunk.meshes = createChunkMeshes(chunk.blockKeys);
+  for (const mesh of chunk.meshes) scene.add(mesh);
 }
 
-/** [NEW] 청크의 물체를 화면에서 빼고 그래픽카드 메모리를 비운다. */
-function removeChunkMesh(chunk) {
-  if (!chunk.mesh) return;
-  scene.remove(chunk.mesh);
-  // 무대에서 빼도 그래픽카드 메모리에는 남아 있다. 직접 비우지 않으면 걸을수록 쌓인다
-  // NOTE: 재질(grassMaterials)은 모든 청크가 같이 쓴다. 여기서 비우면 안 된다
-  chunk.mesh.geometry.dispose();
-  chunk.mesh.dispose();
-  chunk.mesh = null;
+/** [NEW] 청크의 물체들을 화면에서 빼고 그래픽카드 메모리를 비운다. */
+function removeChunkMeshes(chunk) {
+  for (const mesh of chunk.meshes) {
+    scene.remove(mesh);
+    // 무대에서 빼도 그래픽카드 메모리에는 남아 있다. 직접 비우지 않으면 걸을수록 쌓인다
+    // NOTE: 재질(materialsByType)은 모든 청크가 같이 쓴다. 여기서 비우면 안 된다
+    mesh.geometry.dispose();
+    mesh.dispose();
+  }
+  chunk.meshes = [];
 }
 
 /**
- * [NEW] 청크 하나를 정리한다. 플레이어가 바꾼 기록(changedBlocks)은 남겨 두어, 돌아오면 그대로 되살린다.
+ * 청크 하나를 정리한다. 플레이어가 바꾼 기록(changedBlocks)은 남겨 두어, 돌아오면 그대로 되살린다.
  *
  * @param {string} chunkKey - "cx,cz" 모양의 청크 키
  */
@@ -314,13 +347,13 @@ function disposeChunk(chunkKey) {
   const chunk = chunkMap.get(chunkKey);
   if (!chunk) return;
 
-  removeChunkMesh(chunk);
+  removeChunkMeshes(chunk); // [NEW]
   for (const blockKey of chunk.blockKeys) blockMap.delete(blockKey);
   chunkMap.delete(chunkKey);
 }
 
 /**
- * [NEW] 바뀐 블록이 있는 청크를 다시 그린다. 청크 경계의 블록이면 옆 청크도 다시 그린다.
+ * 바뀐 블록이 있는 청크를 다시 그린다. 청크 경계의 블록이면 옆 청크도 다시 그린다.
  *
  * 경계의 블록을 부수면 옆 청크에 숨어 있던 면이 드러난다. 옆도 다시 그리지 않으면 구멍이 뚫려 보인다.
  */
@@ -340,7 +373,7 @@ export function refreshChunkAt(x, z) {
 }
 
 /**
- * [NEW] 발밑과 바로 옆 청크(3×3)가 없으면 즉시 만든다.
+ * 발밑과 바로 옆 청크(3×3)가 없으면 즉시 만든다.
  *
  * 청크가 없는 곳에는 부딪힐 블록도 없다. 움직이기 전에 불러야 땅이 생기기 전에 떨어지지 않는다.
  */
@@ -354,7 +387,7 @@ export function buildNearbyChunks(position) {
 }
 
 /**
- * [NEW] 플레이어 위치에 맞춰 멀어진 청크를 정리하고, 빠진 청크를 가까운 것부터 만든다.
+ * 플레이어 위치에 맞춰 멀어진 청크를 정리하고, 빠진 청크를 가까운 것부터 만든다.
  *
  * @param {THREE.Vector3} position - 플레이어 위치
  * @param {number} maxBuildCount - 이번에 만들 최대 개수
@@ -373,7 +406,7 @@ export function updateChunks(position, maxBuildCount = CONFIG.CHUNKS_PER_FRAME) 
   }
 }
 
-/** [NEW] 플레이어 청크 (centerCx, centerCz)에서 렌더 거리보다 멀어진 청크를 모두 정리한다. */
+/** 플레이어 청크 (centerCx, centerCz)에서 렌더 거리보다 멀어진 청크를 모두 정리한다. */
 function disposeFarChunks(centerCx, centerCz) {
   for (const [chunkKey, { cx, cz }] of chunkMap) {
     // 가로와 세로 중 더 먼 쪽을 본다. 그래서 남는 모양이 정사각형이 된다
