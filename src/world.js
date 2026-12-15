@@ -2,7 +2,7 @@
  * world.js
  * 역할: 블록 지도를 관리하고, 플레이어 주변의 지형(청크)을 만들고 정리하며, 블록을 찾고 바꾼다.
  * 사용처: src/physics.js, src/player.js, main.js 에서 import 한다.
- * 의존: Three.js (주소와 버전은 index.html 의 importmap 에 적혀 있다), src/config.js, src/scene.js, src/terrain.js, src/block-materials.js
+ * 의존: Three.js (주소와 버전은 index.html 의 importmap 에 적혀 있다), src/config.js, src/scene.js, src/terrain.js, src/block-materials.js, src/storage.js
  *
  * NOTE: 여기서 physics.js나 player.js를 import 하면 안 된다. 이미 이 파일을 쓰고 있어서
  *       두 파일이 서로를 부르며 꼬인다 (순환 import).
@@ -13,9 +13,10 @@ import { CONFIG } from './config.js';
 import { scene, camera } from './scene.js';
 import { getBlockTypeAt, getTerrainHeight } from './terrain.js';
 import { createBlockMaterials } from './block-materials.js';
+import { loadChangedBlocks, saveChangedBlocks } from './storage.js'; // [NEW]
 
 // ===== 4. 지형 =====
-// [NEW] 블록 종류 → 그 종류의 재질 6개. 모든 청크가 같이 쓰므로 종류마다 한 번만 만든다
+// 블록 종류 → 그 종류의 재질 6개. 모든 청크가 같이 쓰므로 종류마다 한 번만 만든다
 const materialsByType = createMaterialsByType();
 
 // 지금 만들어져 있는 청크의 모든 블록 지도: "x,y,z" → 블록 종류. 예: "10,5,-3" → 'grass'
@@ -29,7 +30,7 @@ const NEIGHBOR_OFFSETS = [
   [0, 0, 1], [0, 0, -1], // 앞뒤
 ];
 
-/** [NEW] CONFIG.BLOCK_TYPES에 있는 모든 종류의 재질을 미리 만들어 둔다. */
+/** CONFIG.BLOCK_TYPES에 있는 모든 종류의 재질을 미리 만들어 둔다. */
 function createMaterialsByType() {
   const materials = new Map();
   for (const blockType of Object.keys(CONFIG.BLOCK_TYPES)) {
@@ -72,7 +73,7 @@ function isExposedBlock(x, y, z) {
 }
 
 /**
- * [NEW] 청크 하나의 블록 중에서 겉으로 드러난 것만 골라, 종류별로 나눠 담는다.
+ * 청크 하나의 블록 중에서 겉으로 드러난 것만 골라, 종류별로 나눠 담는다.
  *
  * @param {Set<string>} blockKeys - 청크가 가진 블록의 키 목록
  * @returns {Map<string, number[][]>} 종류 → [x, y, z] 좌표 목록. 예: 'grass' → [[0, 5, 2], ...]
@@ -95,7 +96,7 @@ function getExposedBlocksByType(blockKeys) {
 }
 
 /**
- * [NEW] 같은 종류의 블록을 모두 담은 물체 하나를 만든다.
+ * 같은 종류의 블록을 모두 담은 물체 하나를 만든다.
  *
  * @param {string} blockType - 블록 종류
  * @param {number[][]} positions - 블록들의 [x, y, z] 좌표 목록
@@ -109,7 +110,7 @@ function createBlockMesh(blockType, positions) {
   // 가로·세로·높이가 1인 상자. 위치를 정수로 놓으면 빈틈없이 맞붙는다
   const geometry = new THREE.BoxGeometry(1, 1, 1);
   // 재질을 배열로 주면 면마다 다른 재질이 입혀진다
-  const materials = materialsByType.get(blockType); // [NEW] 종류에 맞는 재질을 꺼내 쓴다
+  const materials = materialsByType.get(blockType); // 종류에 맞는 재질을 꺼내 쓴다
   const blockMesh = new THREE.InstancedMesh(geometry, materials, positions.length);
 
   // Matrix4는 위치·회전·크기를 한 번에 담는 숫자표다. 여기서는 위치만 적는다
@@ -122,7 +123,7 @@ function createBlockMesh(blockType, positions) {
 }
 
 /**
- * [NEW] 청크 하나를 그리는 데 필요한 물체를 종류마다 하나씩 만든다.
+ * 청크 하나를 그리는 데 필요한 물체를 종류마다 하나씩 만든다.
  *
  * InstancedMesh 하나에는 재질을 한 벌만 입힐 수 있어서, 종류가 다르면 물체도 나눠야 한다.
  */
@@ -134,8 +135,10 @@ function createChunkMeshes(blockKeys) {
 }
 
 // ===== 5. 블록 조작 =====
-// 플레이어가 바꾼 블록만 적는 기록장. 부순 자리는 null로 적는다 (Part 8에서 저장할 내용)
-const changedBlocks = new Map();
+// 플레이어가 바꾼 블록만 적는 기록장. 부순 자리는 null로 적는다
+// [NEW] 지난번에 저장해 둔 기록으로 시작한다. 청크를 만들 때 이 기록을 덮어씌우므로 새로고침해도 그대로 보인다
+// NOTE: 청크를 하나라도 만들기 전에 읽어야 한다. 이 파일이 처음 불릴 때 바로 읽으므로 순서가 지켜진다
+const changedBlocks = loadChangedBlocks();
 
 // Three.js는 화면 좌표를 -1 ~ 1로 센다. 그래서 (0, 0)이 조준점이 있는 한가운데다
 const SCREEN_CENTER = new THREE.Vector2(0, 0);
@@ -159,6 +162,7 @@ export function isSolidBlock(x, y, z) {
 export function setBlock(x, y, z, type) {
   const blockKey = getBlockKey(x, y, z);
   changedBlocks.set(blockKey, type);
+  saveChangedBlocks(changedBlocks); // [NEW] 바꿀 때마다 저장해, 창을 갑자기 닫아도 남게 한다
   // 청크가 아직 없으면 기록만 남긴다. 나중에 청크를 만들 때 이 기록이 반영된다
   const chunk = getChunkAt(x, z);
   if (chunk) addBlockToChunk(chunk, blockKey, type);
@@ -167,14 +171,19 @@ export function setBlock(x, y, z, type) {
 /**
  * 블록을 없애고, 플레이어가 부쉈다는 기록을 남긴다.
  *
+ * @returns {string|undefined} [NEW] 부순 블록의 종류. 파편 색을 정하는 데 쓴다. 블록이 없었으면 undefined
+ *
  * 주의: setBlock과 마찬가지로 화면은 refreshChunkAt()을 불러야 바뀐다.
  */
 export function removeBlock(x, y, z) {
   const blockKey = getBlockKey(x, y, z);
+  const removedType = blockMap.get(blockKey); // [NEW] 지우기 전에 종류를 기억해 둔다
   // 지우지 않고 null을 적는다. 그래야 "원래 있던 블록을 부쉈다"는 사실이 남는다
   changedBlocks.set(blockKey, null);
+  saveChangedBlocks(changedBlocks); // [NEW]
   const chunk = getChunkAt(x, z);
   if (chunk) removeBlockFromChunk(chunk, blockKey);
+  return removedType; // [NEW]
 }
 
 /**
@@ -186,7 +195,7 @@ export function removeBlock(x, y, z) {
 export function getTargetBlock() {
   raycaster.setFromCamera(SCREEN_CENTER, camera);
   // 여러 청크에 걸쳐 조준할 수 있으므로 모든 청크의 물체를 한꺼번에 검사한다
-  // [NEW] 청크마다 물체가 여러 개다. flatMap은 목록 여러 개를 하나로 이어 붙인다
+  // 청크마다 물체가 여러 개다. flatMap은 목록 여러 개를 하나로 이어 붙인다
   const chunkMeshes = [...chunkMap.values()].flatMap((chunk) => chunk.meshes);
   // 맞은 것들이 가까운 순서로 나온다. 맨 앞(0번)이 눈에 보이는 블록이다
   const [nearestHit] = raycaster.intersectObjects(chunkMeshes);
@@ -204,7 +213,7 @@ export function getTargetBlock() {
 
 // 지금 만들어져 있는 청크: "cx,cz" → { cx, cz, blockKeys, meshes }
 // blockKeys는 이 청크가 가진 블록의 키 목록이다. 청크를 지울 때 blockMap에서 무엇을 뺄지 알려 준다
-// [NEW] meshes는 이 청크를 그리는 물체 목록이다. 블록 종류마다 하나씩 들어 있다
+// meshes는 이 청크를 그리는 물체 목록이다. 블록 종류마다 하나씩 들어 있다
 const chunkMap = new Map();
 
 // 내 청크에서 본 주변 청크들의 위치. 가까운 순서로 늘어놓아 가까운 땅부터 생기게 한다
@@ -261,7 +270,7 @@ function buildChunk(cx, cz) {
   const chunkKey = getChunkKey(cx, cz);
   if (chunkMap.has(chunkKey)) return;
 
-  const chunk = { cx, cz, blockKeys: new Set(), meshes: [] }; // [NEW] meshes
+  const chunk = { cx, cz, blockKeys: new Set(), meshes: [] };
   // NOTE: 순서가 중요하다. 자연 지형 → 바꾼 기록 덮어쓰기 → 등록 → 그리기.
   //       기록을 먼저 넣으면 자연 지형이 그 위를 덮어, 부순 블록이 되살아난다
   fillNaturalBlocks(chunk);
@@ -319,14 +328,14 @@ function removeBlockFromChunk(chunk, blockKey) {
   chunk.blockKeys.delete(blockKey);
 }
 
-/** [NEW] 청크의 블록 목록에 맞춰 화면의 물체들을 새로 만들어 갈아 끼운다. */
+/** 청크의 블록 목록에 맞춰 화면의 물체들을 새로 만들어 갈아 끼운다. */
 function redrawChunk(chunk) {
   removeChunkMeshes(chunk);
   chunk.meshes = createChunkMeshes(chunk.blockKeys);
   for (const mesh of chunk.meshes) scene.add(mesh);
 }
 
-/** [NEW] 청크의 물체들을 화면에서 빼고 그래픽카드 메모리를 비운다. */
+/** 청크의 물체들을 화면에서 빼고 그래픽카드 메모리를 비운다. */
 function removeChunkMeshes(chunk) {
   for (const mesh of chunk.meshes) {
     scene.remove(mesh);
@@ -347,7 +356,7 @@ function disposeChunk(chunkKey) {
   const chunk = chunkMap.get(chunkKey);
   if (!chunk) return;
 
-  removeChunkMeshes(chunk); // [NEW]
+  removeChunkMeshes(chunk);
   for (const blockKey of chunk.blockKeys) blockMap.delete(blockKey);
   chunkMap.delete(chunkKey);
 }

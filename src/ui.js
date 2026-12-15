@@ -4,7 +4,7 @@
  * 사용처: src/player.js 에서 import 한다.
  * 의존: src/config.js, src/state.js (index.html 에 id가 inventory-bar 인 요소가 있어야 한다)
  */
-// [NEW] 파일 전체가 Part 7에서 새로 생겼다
+// 파일 전체가 Part 7에서 새로 생겼다
 
 import { CONFIG } from './config.js';
 import { state } from './state.js';

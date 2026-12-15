@@ -2,7 +2,7 @@
  * player.js
  * 역할: 키보드·마우스 입력, 플레이어 이동, 클릭으로 블록 부수기·놓기를 담당한다.
  * 사용처: main.js 에서 import 한다.
- * 의존: Three.js (주소와 버전은 index.html 의 importmap 에 적혀 있다), src/config.js, src/state.js, src/scene.js, src/world.js, src/physics.js, src/ui.js
+ * 의존: Three.js (주소와 버전은 index.html 의 importmap 에 적혀 있다), src/config.js, src/state.js, src/scene.js, src/storage.js, src/effects.js, src/world.js, src/physics.js, src/ui.js
  */
 
 import * as THREE from 'three';
@@ -19,7 +19,9 @@ import {
   setBlock,
 } from './world.js';
 import { findOverlappingBlock, moveWithCollision } from './physics.js';
-import { setInventoryVisible, updateInventoryBar } from './ui.js'; // [NEW]
+import { setInventoryVisible, updateInventoryBar } from './ui.js';
+import { clearSavedBlocks } from './storage.js'; // [NEW]
+import { spawnBreakParticles } from './effects.js'; // [NEW]
 
 // ===== 5. 블록 조작 (플레이어의 클릭) =====
 // 브라우저가 정해 둔 마우스 버튼 번호 (event.button 값)
@@ -49,8 +51,9 @@ function breakTargetBlock() {
   if (!target) return;
 
   const { x, y, z } = target.position;
-  removeBlock(x, y, z);
+  const removedType = removeBlock(x, y, z); // [NEW] 부순 블록의 종류를 받아 둔다
   refreshChunkAt(x, z); // 바뀐 청크만 다시 그린다
+  spawnBreakParticles(x, y, z, removedType); // [NEW] 같은 색의 파편을 튀긴다
 }
 
 /** 조준한 면의 바깥쪽에 블록을 놓는다. */
@@ -63,7 +66,7 @@ function placeBlockOnTarget() {
   // 몸과 겹치는 자리에 놓으면 블록 속에 갇힌다
   if (isSolidBlock(x, y, z) || isOverlappingPlayer(x, y, z)) return;
 
-  setBlock(x, y, z, state.selectedBlockType); // [NEW] 인벤토리에서 고른 종류를 놓는다
+  setBlock(x, y, z, state.selectedBlockType); // 인벤토리에서 고른 종류를 놓는다
   refreshChunkAt(x, z); // 바뀐 청크만 다시 그린다
 }
 
@@ -99,8 +102,10 @@ const crosshair = document.getElementById('crosshair'); // 화면 가운데 조�
 
 // 지금 눌려 있는 키 목록. Set은 같은 값을 두 번 담지 않는 주머니다.
 const pressedKeys = new Set();
-// [NEW] 키보드 윗줄 숫자키의 코드는 모두 이 글자로 시작한다
+// 키보드 윗줄 숫자키의 코드는 모두 이 글자로 시작한다
 const DIGIT_KEY_PREFIX = 'Digit';
+// [NEW] 저장 초기화 키
+const RESET_KEY = 'KeyR';
 
 // 계산용 방향. 매 프레임 새로 만들면 메모리가 낭비되므로 한 번 만들어 계속 쓴다
 const UP_DIRECTION = new THREE.Vector3(0, 1, 0);
@@ -125,7 +130,7 @@ function handleLock() {
   state.isPlaying = true;
   startScreen.classList.add('is-hidden');
   crosshair.classList.remove('is-hidden');
-  setInventoryVisible(true); // [NEW]
+  setInventoryVisible(true);
 }
 
 /** ESC 등으로 마우스가 풀리면 게임을 멈추고 안내 화면을 다시 보여 준다. */
@@ -135,7 +140,7 @@ function handleUnlock() {
   pressedKeys.clear();
   startScreen.classList.remove('is-hidden');
   crosshair.classList.add('is-hidden');
-  setInventoryVisible(false); // [NEW]
+  setInventoryVisible(false);
 }
 
 // 브라우저는 사용자가 직접 클릭했을 때만 마우스 잠금을 허락한다
@@ -144,17 +149,34 @@ controls.addEventListener('lock', handleLock);
 controls.addEventListener('unlock', handleUnlock);
 
 // event.key('w') 대신 event.code('KeyW')를 쓴다. 한글 입력 상태에서도 같은 값이 나오기 때문이다
-window.addEventListener('keydown', handleKeyDown); // [NEW]
+window.addEventListener('keydown', handleKeyDown);
 window.addEventListener('keyup', (event) => pressedKeys.delete(event.code));
 
-/** [NEW] 눌린 키를 기억하고, 숫자키라면 블록 종류를 고른다. */
+/** 눌린 키를 기억하고, 숫자키라면 블록 종류를 고른다. */
 function handleKeyDown(event) {
   pressedKeys.add(event.code);
   selectBlockByKey(event.code);
+  if (event.code === RESET_KEY && state.isPlaying) resetSavedWorld(); // [NEW]
 }
 
 /**
- * [NEW] 숫자키 번호에 해당하는 블록 종류를 고른다. 숫자키가 아니면 아무 일도 하지 않는다.
+ * [NEW] 저장된 블록 기록을 지우고 처음 지형으로 다시 시작한다.
+ *
+ * R은 W 바로 옆이라 걷다가 잘못 누르기 쉽다. 그래서 한 번 더 묻는다.
+ * NOTE: 확인 창이 뜨면 브라우저가 마우스 잠금을 풀어 시작 화면이 나온다. 정상이다.
+ */
+function resetSavedWorld() {
+  const isConfirmed = window.confirm('설치·파괴한 블록을 모두 지우고 처음 지형으로 돌아갈까요?');
+  if (!isConfirmed) return;
+
+  clearSavedBlocks();
+  // 페이지를 새로 불러오면 빈 기록으로 지형을 처음부터 다시 만든다.
+  // 지금 있는 청크를 하나씩 되돌리는 것보다 짧고 빠뜨리는 것이 없다
+  window.location.reload();
+}
+
+/**
+ * 숫자키 번호에 해당하는 블록 종류를 고른다. 숫자키가 아니면 아무 일도 하지 않는다.
  *
  * @param {string} keyCode - 눌린 키의 코드. 키보드 윗줄 숫자키는 'Digit1'처럼 나온다
  */

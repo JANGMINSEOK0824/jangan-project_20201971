@@ -77,6 +77,8 @@ voxel-world/
 │   ├─ terrain.js            # 땅 높이·블록 종류 계산
 │   ├─ block-materials.js    # 블록 텍스처·재질
 │   ├─ ui.js                 # 인벤토리 (체력바는 Part 10)
+│   ├─ storage.js            # 바꾼 블록 저장·불러오기 (localStorage)
+│   ├─ effects.js            # 블록 파괴 파편
 │   ├─ world.js              # 블록 지도, 청크, 블록 찾기·바꾸기
 │   ├─ physics.js            # 중력, 블록 충돌 (플레이어·좀비 공용)
 │   └─ player.js             # 입력, 이동, 클릭으로 블록 조작
@@ -104,15 +106,15 @@ voxel-world/
 | `// ===== 6. 플레이어 =====` | 입력, 이동, 점프, 시작 위치 | `src/player.js` | 1, 4 |
 | `// ===== 7. 청크 =====` | 청크 생성·정리 | `src/world.js` | 6 |
 | `// ===== 8. 화면 UI =====` | 인벤토리, 체력바·게임 오버(예정) | `src/ui.js` | 7, 10 |
-| `// ===== 9. 저장 =====` | localStorage | `src/storage.js` (예정) | 8 |
-| `// ===== 10. 효과 =====` | 파괴 파편 | `main.js` (예정) | 8 |
+| `// ===== 9. 저장 =====` | localStorage | `src/storage.js` | 8 |
+| `// ===== 10. 효과 =====` | 파괴 파편 | `src/effects.js` | 8 |
 | `// ===== 11. 좀비 =====` | 생성, 추격 | `main.js` (예정) | 9 |
 | `// ===== 12. 게임 루프 =====` | `animate()` | `main.js` | 1 |
 
 **불러오는 방향**: 아래 순서로만 `import` 한다. 거꾸로 부르면 두 파일이 서로를 부르며 꼬인다(순환 import).
 
 ```
-config.js, state.js  →  scene.js, terrain.js, block-materials.js, ui.js  →  world.js  →  physics.js  →  player.js  →  main.js
+config.js, state.js  →  scene.js, terrain.js, block-materials.js, ui.js, storage.js, effects.js  →  world.js  →  physics.js  →  player.js  →  main.js
 ```
 
 같이 쓰는 값(`scene`, `camera`, `state` 등)은 만든 파일에서 `export` 하고, 쓰는 파일에서 `import` 한다.
@@ -213,7 +215,7 @@ function getChunkCoord(x, z)    // → { cx, cz }  반드시 Math.floor 사용
 | `createBlockMaterials(blockType)` | 종류 이름을 받아 여섯 면 재질 만들기 | 5 | 7, 9 |
 | `isSolidBlock(x, y, z)` | 그 자리에 단단한 블록이 있는가 | 3 | 4, 9 |
 | `setBlock(x, y, z, type)` | 블록 추가 + `changedBlocks` 기록 | 3 | 7, 8 |
-| `removeBlock(x, y, z)` | 블록 삭제 + 기록 | 3 | 8 |
+| `removeBlock(x, y, z)` | 블록 삭제 + 기록, 부순 종류를 돌려줌(파편 색) | 3 | 8 |
 | `getTargetBlock()` | 조준한 블록과 맞은 면 찾기 | 3 | 7 |
 | `moveWithCollision(entity, dt)` | 중력 + 충돌 이동 (**플레이어·좀비 공용**) | 4 | 9 |
 | `buildChunk(cx, cz)` | 청크 만들기 | 6 | 8 |
@@ -222,9 +224,11 @@ function getChunkCoord(x, z)    // → { cx, cz }  반드시 Math.floor 사용
 | `updateChunks(position, maxBuildCount)` | 멀어진 청크 정리, 빠진 청크를 가까운 것부터 만들기 | 6 | — |
 | `updateInventoryBar()` | 고른 칸에 표시 붙이기 | 7 | — |
 | `refreshChunkAt(x, z)` | 바뀐 블록의 청크만(경계면 옆 청크도) 다시 그리기 | 6 | 7, 8 |
-| `saveChangedBlocks()` | 저장 | 8 | — |
-| `loadChangedBlocks()` | 불러오기 (`try-catch`) | 8 | — |
+| `saveChangedBlocks(changedBlocks)` | 저장 (블록을 바꿀 때마다) | 8 | — |
+| `loadChangedBlocks()` | 불러오기 (`try-catch`, 항목마다 검사해 잘못된 것만 버림) | 8 | — |
+| `clearSavedBlocks()` | 저장 지우기 (R키 → 확인 창 → 새로고침) | 8 | — |
 | `spawnBreakParticles(x, y, z, type)` | 파편 만들기 | 8 | — |
+| `updateParticles(dt)` | 파편 움직이기, 수명이 다하면 정리 | 8 | — |
 | `updateZombies(dt)` | 좀비 추격 | 9 | 10 |
 | `updateHealthBar()` | 체력바 갱신 | 10 | — |
 
@@ -286,7 +290,12 @@ const CONFIG = {
   // Part 7
   INVENTORY_BLOCK_TYPES: ['grass', 'wood', 'stone', 'brick'], // 인벤토리 칸 순서 = 숫자키 1~4
   // Part 8
+  SAVE_KEY: 'voxelWorld:changedBlocks:v1', // 5-3의 저장 키
+  SAVE_VERSION: 1,          // 5-3의 version 값
   PARTICLE_LIFETIME_SEC: 1,
+  PARTICLE_COUNT: 8,        // 블록 하나에서 튀는 파편 수
+  PARTICLE_SIZE: 0.2,       // 파편 한 변 (블록)
+  PARTICLE_SPEED: 4,        // 파편이 튀는 빠르기 (블록/초)
   // Part 9
   SNOW_HEIGHT: 18,
   DIRT_DEPTH: 3,            // 잔디 아래 흙 두께
@@ -315,7 +324,7 @@ const CONFIG = {
 | 5 텍스처 | 윗면 잔디·옆면 흙 | `src/world.js`, `src/config.js`, `assets/`, `docs/credits.md` | 실패 시 기본색, `NearestFilter` |
 | 6 청크 | 무한 지형 | `src/world.js`, `src/config.js`, `src/player.js`, `main.js` | `chunkMap`으로 중복 방지, 멀어지면 `disposeChunk` |
 | 7 인벤토리 | 1~4 키, 하단 4칸 | `index.html`, `style.css`, `src/ui.js`, `src/config.js`, `src/state.js`, `src/player.js`, `src/world.js`, `assets/` | `inventory-bar` ↔ `inventoryBar` 철자 |
-| 8 저장·파편 | localStorage, R키, 파편 | `src/storage.js`, `src/world.js`, `src/player.js`, `src/config.js`, `main.js` | 5-3 형식 그대로, 파편 1초 뒤 정리 |
+| 8 저장·파편 | localStorage, R키, 파편 | `src/storage.js`, `src/effects.js`, `src/world.js`, `src/player.js`, `src/config.js`, `main.js`, `index.html` | 5-3 형식 그대로, 파편 1초 뒤 정리 |
 | 9 높이별·좀비 | 눈·잔디·흙·돌, 좀비 | `src/terrain.js`, `src/world.js`, `src/config.js`, `main.js` | `getBlockTypeAt`만 수정, 좀비는 `moveWithCollision` 재사용 |
 | 10 체력바 | 체력, 무적, GAME OVER | `index.html`, `style.css`, `src/ui.js`, `src/state.js`, `src/config.js`, `main.js` | `state.lastHitTimeSec`, Part 1~9 재점검 |
 
@@ -342,3 +351,6 @@ const CONFIG = {
 | 2026-12-14 | 8장 4번에 옆 청크가 없을 때의 처리 추가 | 청크 경계의 땅속에 보이지 않는 벽을 그리지 않기 위해 |
 | 2026-12-14 | `src/ui.js` 추가, 9장에 `INVENTORY_BLOCK_TYPES`와 `BLOCK_TYPES`의 나무·돌·벽돌 추가, 7장에 `updateInventoryBar` 추가 | Part 7 인벤토리. 칸 순서와 블록 종류를 `CONFIG`만 고쳐 바꿀 수 있게 하기 위해 |
 | 2026-12-14 | 5-1의 청크 정보에서 `mesh`를 `meshes` 목록으로 바꿈 | 8장 4번대로 블록 종류마다 `InstancedMesh`를 하나씩 만들기 위해 |
+| 2026-12-15 | 10구역(파편)을 `main.js` 대신 `src/effects.js`에 둠, `storage.js`·`effects.js`를 불러오는 방향의 둘째 단에 넣음 (3·4·7·10장 수정) | 블록을 부수는 코드가 `player.js`에 있어, `main.js`에 두면 `player`가 `main`을 부르게 됨(순환 import) |
+| 2026-12-15 | 9장에 `SAVE_KEY`, `SAVE_VERSION`, `PARTICLE_COUNT`, `PARTICLE_SIZE`, `PARTICLE_SPEED` 추가. `removeBlock`이 부순 종류를 돌려주게 함 | 저장 키와 파편 모양을 한곳에서 바꾸고, 파편을 부순 블록과 같은 색으로 칠하기 위해 |
+| 2026-12-15 | R키 초기화는 확인 창을 거친 뒤 저장을 지우고 새로고침하기로 정함 | R이 W 옆이라 잘못 누르기 쉽고, 새로고침이 모든 청크를 빠짐없이 처음으로 되돌리기 때문 |

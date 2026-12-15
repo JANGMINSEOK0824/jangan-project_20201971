@@ -2,15 +2,16 @@
  * main.js
  * 역할: 게임의 시작점. 매 프레임 입력 → 갱신 → 그리기를 반복하는 게임 루프를 담당한다.
  * 사용처: index.html 에서 <script type="module" src="main.js"> 로 불러온다.
- * 의존: src/config.js, src/scene.js, src/world.js, src/player.js
+ * 의존: src/config.js, src/scene.js, src/effects.js, src/world.js, src/player.js
  *
- * NOTE: 파일은 config·state → scene·terrain·block-materials·ui → world → physics → player → main 순서로만 불러온다.
+ * NOTE: 파일은 config·state → scene·terrain·block-materials·ui·storage·effects → world → physics → player → main 순서로만 불러온다.
  *       거꾸로 불러오면 두 파일이 서로를 부르며 꼬인다 (순환 import).
  * NOTE: 구역 번호는 design.md 4장을 따른다. 어느 구역이 어느 파일에 있는지도 거기 적혀 있다.
  */
 
 import { CONFIG } from './src/config.js';
 import { renderer, scene, camera } from './src/scene.js';
+import { updateParticles } from './src/effects.js'; // [NEW]
 import { updateChunks } from './src/world.js';
 import { handleInput, player, updatePlayer } from './src/player.js'; // player 추가
 
@@ -25,6 +26,7 @@ let previousTimeMs = 0; // 바로 앞 프레임의 시각 (밀리초)
 function update(dt) {
   updatePlayer(dt);
   updateChunks(player.position); // 움직인 뒤의 위치에 맞춰 주변 땅을 만들고 정리한다
+  updateParticles(dt); // [NEW] 파편을 움직이고, 수명이 다한 것은 정리한다
 }
 
 /**

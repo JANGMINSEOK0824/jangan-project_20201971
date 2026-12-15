@@ -62,6 +62,8 @@ voxel-world/
 │   ├─ terrain.js             # 땅 높이·블록 종류 계산
 │   ├─ block-materials.js     # 블록 텍스처·재질
 │   ├─ ui.js                  # 인벤토리 (체력바는 Part 10)
+│   ├─ storage.js             # 바꾼 블록 저장·불러오기
+│   ├─ effects.js             # 블록 파괴 파편
 │   ├─ world.js               # 블록 지도, 청크, 블록 찾기·바꾸기
 │   ├─ physics.js             # 중력, 블록 충돌 (플레이어·좀비 공용)
 │   └─ player.js              # 입력, 이동, 클릭으로 블록 조작
@@ -72,9 +74,9 @@ voxel-world/
 ```
 
 - 처음에는 `main.js` **한 파일**로 시작했고, Part 3 뒤에 `src/`로 나눴다.
-  - 분리 기준: `config.js`(상수) / `state.js`(상태) / `scene.js`(화면 준비) / `terrain.js`(높이·종류 계산) / `block-materials.js`(텍스처·재질) / `ui.js`(HUD) / `world.js`(블록·청크) / `physics.js`(중력·충돌) / `player.js`(이동·점프·클릭) / `main.js`(게임 루프)
-  - `storage.js`(저장)는 필요한 Part(8)에서 만든다. 빈 파일을 미리 만들지 않는다.
-  - 불러오는 방향은 `config·state → scene·terrain·block-materials·ui → world → physics → player → main` 이다. 거꾸로 부르면 순환 import가 생긴다. (구역별 자세한 표는 `design.md` 4장)
+  - 분리 기준: `config.js`(상수) / `state.js`(상태) / `scene.js`(화면 준비) / `terrain.js`(높이·종류 계산) / `block-materials.js`(텍스처·재질) / `ui.js`(HUD) / `storage.js`(저장) / `effects.js`(파편) / `world.js`(블록·청크) / `physics.js`(중력·충돌) / `player.js`(이동·점프·클릭) / `main.js`(게임 루프)
+  - 새 파일은 필요한 Part에서 만든다. 빈 파일을 미리 만들지 않는다.
+  - 불러오는 방향은 `config·state → scene·terrain·block-materials·ui·storage·effects → world → physics → player → main` 이다. 거꾸로 부르면 순환 import가 생긴다. (구역별 자세한 표는 `design.md` 4장)
 - 한 파일이 **약 500줄**을 넘으면 다시 나누기를 **제안**한다. (사용자 승인 후 진행)
 - ES 모듈(`<script type="module">`)은 Live Server에서 동작한다. 파일을 더블클릭해 열면 동작하지 않는다.
 

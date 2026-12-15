@@ -1,7 +1,7 @@
 /**
  * scene.js
  * 역할: 그림을 그릴 무대(scene), 카메라, 렌더러, 빛을 준비한다.
- * 사용처: src/world.js, src/player.js, main.js 에서 import 한다.
+ * 사용처: src/effects.js, src/world.js, src/player.js, main.js 에서 import 한다.
  * 의존: Three.js (주소와 버전은 index.html 의 importmap 에 적혀 있다), src/config.js
  */
 

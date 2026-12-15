@@ -1,7 +1,7 @@
 /**
  * config.js
  * 역할: 게임의 느낌을 바꾸는 설정값(CONFIG)을 모아 둔다.
- * 사용처: src/scene.js, src/terrain.js, src/block-materials.js, src/world.js, src/physics.js, src/ui.js, src/player.js, main.js 에서 import 한다.
+ * 사용처: src/scene.js, src/terrain.js, src/block-materials.js, src/ui.js, src/storage.js, src/effects.js, src/world.js, src/physics.js, src/player.js, main.js 에서 import 한다.
  * 의존: 없음
  */
 
@@ -38,7 +38,7 @@ export const CONFIG = {
         bottom: 'assets/textures/dirt.png',
       },
     },
-    // [NEW] 나무: 위아래는 나이테, 옆은 나무껍질
+    // 나무: 위아래는 나이테, 옆은 나무껍질
     wood: {
       color: 0x8c663f,
       textures: {
@@ -47,7 +47,7 @@ export const CONFIG = {
         bottom: 'assets/textures/wood-top.png',
       },
     },
-    // [NEW] 돌: 여섯 면이 모두 같다
+    // 돌: 여섯 면이 모두 같다
     stone: {
       color: 0x8a8a8e,
       textures: {
@@ -56,7 +56,7 @@ export const CONFIG = {
         bottom: 'assets/textures/stone.png',
       },
     },
-    // [NEW] 벽돌: 여섯 면이 모두 같다
+    // 벽돌: 여섯 면이 모두 같다
     brick: {
       color: 0xa4503c,
       textures: {
@@ -66,6 +66,16 @@ export const CONFIG = {
       },
     },
   },
-  // [NEW] 인벤토리 칸의 순서. 첫 번째가 숫자키 1번이다. 위 BLOCK_TYPES에 있는 이름만 적는다
+  // 인벤토리 칸의 순서. 첫 번째가 숫자키 1번이다. 위 BLOCK_TYPES에 있는 이름만 적는다
   INVENTORY_BLOCK_TYPES: ['grass', 'wood', 'stone', 'brick'],
+
+  // [NEW] 저장. 키 모양은 "프로젝트명:용도:버전". 저장 모양을 바꾸면 v1과 SAVE_VERSION을 함께 올린다
+  SAVE_KEY: 'voxelWorld:changedBlocks:v1',
+  SAVE_VERSION: 1,
+
+  // [NEW] 블록을 부술 때 튀는 파편
+  PARTICLE_LIFETIME_SEC: 1, // 파편이 사라지기까지의 시간 (초)
+  PARTICLE_COUNT: 8,        // 블록 하나에서 튀는 파편 수. 많을수록 화려하지만 느려짐
+  PARTICLE_SIZE: 0.2,       // 파편 한 변의 길이 (블록)
+  PARTICLE_SPEED: 4,        // 파편이 튀어 나가는 빠르기 (블록/초)
 };
