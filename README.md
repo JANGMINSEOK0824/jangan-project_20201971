@@ -8,6 +8,7 @@
 
 | 프로젝트 | 설명 | 코드 | 실행 |
 |---|---|---|---|
+| **Voxel World (기말과제)** | 3D 복셀 게임 (Three.js): 무한 지형, 블록 설치·파괴, 저장, 좀비, 체력 | [voxel-world](<모바일 통합 구현/min/voxel-world>) | 배포 전 (폴더 README의 실행 방법 참고) |
 | 포트폴리오 | 소개, 프로젝트, 커리어, 방명록 | [min](<모바일 통합 구현/min>) | [열기](https://20201971-homepage.vercel.app) |
 | 온길 | 국내 관광정보 찾기 (TourAPI) | [14rd-real](<모바일 통합 구현/min/14rd-real>) | [열기](https://20201971-homepage.vercel.app/14rd-real/html/index.html) |
 | 경기버스 도착알림 | 버스 도착 정보 확인 | [gg-bus](<모바일 통합 구현/min/2026-11-23 bus/gg-bus>) | [열기](https://20201971-homepage.vercel.app/2026-11-23%20bus/gg-bus/index.html) |

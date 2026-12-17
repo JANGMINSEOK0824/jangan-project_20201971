@@ -15,6 +15,7 @@
 !/11rd-1
 !/2026-11-23 bus
 !/14rd-real
+!/voxel-world
 
 # 인증키
 .env*
