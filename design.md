@@ -105,7 +105,7 @@ voxel-world/
 | `// ===== 6. 플레이어 (중력·충돌, 공용) =====` | `moveWithCollision` | `src/physics.js` | 4 |
 | `// ===== 6. 플레이어 =====` | 입력, 이동, 점프, 시작 위치 | `src/player.js` | 1, 4 |
 | `// ===== 7. 청크 =====` | 청크 생성·정리 | `src/world.js` | 6 |
-| `// ===== 8. 화면 UI =====` | 인벤토리, 체력바·게임 오버(예정) | `src/ui.js` | 7, 10 |
+| `// ===== 8. 화면 UI =====` | 인벤토리, 체력바, 게임 오버 화면 | `src/ui.js` | 7, 10 |
 | `// ===== 9. 저장 =====` | localStorage | `src/storage.js` | 8 |
 | `// ===== 10. 효과 =====` | 파괴 파편 | `src/effects.js` | 8 |
 | `// ===== 11. 좀비 =====` | 생성, 추격, 멀어지면 가까이로 다시 놓기 | `main.js` | 9 |
@@ -230,7 +230,11 @@ function getChunkCoord(x, z)    // → { cx, cz }  반드시 Math.floor 사용
 | `spawnBreakParticles(x, y, z, type)` | 파편 만들기 | 8 | — |
 | `updateParticles(dt)` | 파편 움직이기, 수명이 다하면 정리 | 8 | — |
 | `updateZombies(dt)` | 좀비 추격 (막히면 점프, 멀어지거나 떨어지면 `placeZombieNearPlayer`로 다시 놓기) | 9 | 10 |
-| `updateHealthBar()` | 체력바 갱신 | 10 | — |
+| `updateHealthBar()` | 체력바 갱신 (0~100%로 자름) | 10 | — |
+| `checkZombieHits()` | 바닥 거리 `ZOMBIE_HIT_DISTANCE` 안이고 높이 차이가 키보다 작은 좀비가 있으면 피해 (`main.js`) | 10 | — |
+| `damagePlayer(amount)` | 무적 시간(`state.lastHitTimeSec`)이 지났으면 체력을 줄이고, 0 이하면 `showGameOver` (`main.js`) | 10 | — |
+| `showGameOver()` / `restartGame()` | 게임 오버 화면 띄우기 / 클릭하면 체력을 채우고 처음 자리에서 다시 시작 (`main.js`) | 10 | — |
+| `stopPlaying()` / `respawnPlayer()` | 마우스 잠금 풀기 / 시작 위치로 옮기고 다시 잠그기 (`src/player.js`) | 10 | — |
 
 **플레이어의 블록 추가·삭제는 항상 `setBlock` / `removeBlock`을 거친다.** 그래야 `changedBlocks`에 기록이 남는다. 단, 지형 생성은 플레이어 변경이 아니므로 `blockMap`에 바로 넣는다.
 
@@ -331,7 +335,7 @@ const CONFIG = {
 | 7 인벤토리 | 1~4 키, 하단 4칸 | `index.html`, `style.css`, `src/ui.js`, `src/config.js`, `src/state.js`, `src/player.js`, `src/world.js`, `assets/` | `inventory-bar` ↔ `inventoryBar` 철자 |
 | 8 저장·파편 | localStorage, R키, 파편 | `src/storage.js`, `src/effects.js`, `src/world.js`, `src/player.js`, `src/config.js`, `main.js`, `index.html` | 5-3 형식 그대로, 파편 1초 뒤 정리 |
 | 9 높이별·좀비 | 눈·잔디·흙·돌, 좀비 | `src/terrain.js`, `src/config.js`, `main.js`, `assets/`, `docs/credits.md` | `getBlockTypeAt`만 수정, 좀비는 `moveWithCollision` 재사용 |
-| 10 체력바 | 체력, 무적, GAME OVER | `index.html`, `style.css`, `src/ui.js`, `src/state.js`, `src/config.js`, `main.js` | `state.lastHitTimeSec`, Part 1~9 재점검 |
+| 10 체력바 | 체력, 무적, GAME OVER | `index.html`, `style.css`, `src/ui.js`, `src/state.js`, `src/config.js`, `src/player.js`, `main.js` | `state.lastHitTimeSec`, Part 1~9 재점검 |
 
 ---
 
@@ -362,3 +366,6 @@ const CONFIG = {
 | 2026-12-15 | 5-2에 맞춰 `BLOCK_TYPES`에 흙·눈 추가(눈 그림 2장 직접 제작), 9장 `SNOW_HEIGHT` 18 → 19, 좀비 거리 상수 4개 추가 | 18이면 땅의 14%가 눈이라 "산 정상"보다 넓어 보임. 좀비가 땅이 없는 곳에 생기거나 걸어 들어가지 않게 하기 위해 |
 | 2026-12-15 | 밤 분위기로 `SKY_COLOR` 0x87ceeb → 0x2c3e66, `LIGHT_INTENSITY` 1.5 → 1.0, `SUN_INTENSITY` 2 → 1.2 | Part 9 요청(배경을 조금 어둡게) |
 | 2026-12-15 | 좀비는 없애지 않고 자리만 옮겨 다시 씀. 모양·재질은 모든 좀비가 같이 쓰고 비우지 않음 (8장 5번 보충) | 좀비 수가 늘 `ZOMBIE_COUNT`로 같아서, 새로 만들고 비우는 것보다 짧고 메모리가 새지 않음 |
+| 2026-12-17 | `state.js`가 `config.js`를 불러옴 (처음 체력 `PLAYER_MAX_HEALTH`) | 5-5의 `health: CONFIG.PLAYER_MAX_HEALTH`를 그대로 쓰기 위해. 같은 단 안에서 config → state 한 방향이라 순환 없음 |
+| 2026-12-17 | 게임 오버 뒤 다시 시작은 새로고침 대신 그 자리에서 체력·위치·좀비만 되돌림. `player.js`에 `stopPlaying`·`respawnPlayer` 추가 | 바꾼 블록은 저장되어 있어 남기고, 땅을 처음부터 다시 만들지 않아 빨리 다시 시작하기 위해. 마우스 잠금은 클릭해야 되므로 게임 오버 화면 클릭에서 부름 |
+| 2026-12-17 | 좀비 피해는 바닥 거리뿐 아니라 높이 차이(키 1.8 미만)도 봄 | 탑 위에 있는 플레이어가 아래 좀비에게 맞지 않게 하기 위해 |

@@ -138,13 +138,31 @@ function handleUnlock() {
   state.isPlaying = false;
   // 키를 누른 채 창을 벗어나면 keyup이 오지 않는다. 비우지 않으면 돌아왔을 때 혼자 걸어간다
   pressedKeys.clear();
-  startScreen.classList.remove('is-hidden');
+  // [NEW] 게임 오버로 풀린 것이면 시작 화면 대신 게임 오버 화면(main.js가 띄움)이 보여야 한다
+  if (!state.isGameOver) startScreen.classList.remove('is-hidden');
   crosshair.classList.add('is-hidden');
   setInventoryVisible(false);
 }
 
 // 브라우저는 사용자가 직접 클릭했을 때만 마우스 잠금을 허락한다
 startScreen.addEventListener('click', () => controls.lock());
+
+/** [NEW] 게임 오버가 되면 마우스 잠금을 풀어 게임을 멈춘다. 그러면 handleUnlock이 불린다. */
+export function stopPlaying() {
+  controls.unlock();
+}
+
+/**
+ * [NEW] 플레이어를 시작 위치로 돌려보내고 다시 게임을 시작한다.
+ *
+ * 주의: 게임 오버 화면을 클릭한 순간에 불러야 한다. 브라우저는 클릭 없이 마우스를 잠그지 못하게 한다.
+ * 잠금이 실패해도 시작 화면이 보이므로, 한 번 더 클릭하면 시작된다.
+ */
+export function respawnPlayer() {
+  movePlayerToStart();
+  startScreen.classList.remove('is-hidden');
+  controls.lock();
+}
 controls.addEventListener('lock', handleLock);
 controls.addEventListener('unlock', handleUnlock);
 

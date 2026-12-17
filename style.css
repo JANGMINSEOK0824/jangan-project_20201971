@@ -1,6 +1,6 @@
 /*
  * style.css
- * 역할: 게임 화면, 시작 안내 화면, 조준점, 인벤토리의 모양을 정한다.
+ * 역할: 게임 화면, 시작 안내 화면, 조준점, 인벤토리, 체력바, 게임 오버 화면의 모양을 정한다.
  * 사용처: index.html 에서 <link> 로 불러온다.
  */
 
@@ -20,7 +20,9 @@ canvas {
 }
 
 /* ===== 2. 시작 안내 화면 ===== */
-#start-screen {
+/* [NEW] 게임 오버 화면도 시작 화면과 같은 모양으로 화면을 덮는다 */
+#start-screen,
+#game-over-screen {
   /* 게임 화면 위에 겹쳐서 덮는다. inset: 0 은 상하좌우를 모두 화면 끝에 붙인다는 뜻 */
   position: fixed;
   inset: 0;
@@ -43,8 +45,14 @@ canvas {
 }
 
 /* 게임 중에 안내 화면을 숨기는 상태. src/player.js가 붙였다 뗀다 */
-#start-screen.is-hidden {
+#start-screen.is-hidden,
+#game-over-screen.is-hidden {
   display: none;
+}
+
+/* [NEW] 게임 오버 화면은 붉게 물들여 시작 화면과 구별한다 */
+#game-over-screen {
+  background: rgba(120, 0, 0, 0.6);
 }
 
 /* ===== 3. 조준점 ===== */
@@ -87,7 +95,6 @@ canvas {
 }
 
 /* ===== 4. 인벤토리 ===== */
-/* 구역 전체가 Part 7에서 새로 생겼다 */
 #inventory-bar {
   /* 화면 아래 가운데에 고정한다. left: 50%만 쓰면 왼쪽 끝이 가운데에 오므로 절반만큼 되돌린다 */
   position: fixed;
@@ -133,4 +140,33 @@ canvas {
 /* 지금 고른 칸 */
 .inventory-slot.is-selected {
   border-color: red;
+}
+
+/* ===== 5. 체력바 ===== */
+/* [NEW] 구역 전체가 Part 10에서 새로 생겼다 */
+#health-bar {
+  /* 화면 왼쪽 위에 고정한다 */
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  width: 200px;
+  height: 20px;
+  /* 어두운 바탕 위에 빨간 막대가 줄어들면, 잃은 체력만큼 바탕이 드러난다 */
+  background: rgba(0, 0, 0, 0.5);
+  border: 2px solid white;
+  pointer-events: none;
+}
+
+/* 게임 중이 아닐 때 체력바를 숨기는 상태 */
+#health-bar.is-hidden {
+  display: none;
+}
+
+/* 체력만큼 채워지는 빨간 막대. 너비(width)는 src/ui.js가 % 로 바꾼다 */
+#health-bar-fill {
+  width: 100%;
+  height: 100%;
+  background: red;
+  /* 체력이 줄 때 막대가 툭 끊기지 않고 0.2초 동안 부드럽게 줄어든다 */
+  transition: width 0.2s;
 }

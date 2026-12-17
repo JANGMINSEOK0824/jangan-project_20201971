@@ -53,9 +53,9 @@ export function getTerrainHeight(x, z) {
  * @returns {string} 블록 종류
  */
 export function getBlockTypeAt(y, surfaceY) {
-  // [NEW] 맨 위 블록: 높은 산이면 눈, 아니면 잔디
+  // 맨 위 블록: 높은 산이면 눈, 아니면 잔디
   if (y === surfaceY) return surfaceY >= CONFIG.SNOW_HEIGHT ? 'snow' : 'grass';
-  // [NEW] 맨 위 바로 아래 몇 칸은 흙, 그보다 깊은 땅속은 돌
+  // 맨 위 바로 아래 몇 칸은 흙, 그보다 깊은 땅속은 돌
   if (y >= surfaceY - CONFIG.DIRT_DEPTH) return 'dirt';
   return 'stone';
 }

@@ -41,6 +41,18 @@
   <!-- 화면 아래 인벤토리. 칸은 src/ui.js가 CONFIG를 보고 만들어 넣는다. 게임 중에만 보인다 -->
   <div id="inventory-bar" class="is-hidden"></div>
 
+  <!-- [NEW] 화면 왼쪽 위 체력바. 안쪽 빨간 막대의 길이를 src/ui.js가 체력에 맞춰 바꾼다. 게임 중에만 보인다 -->
+  <div id="health-bar" class="is-hidden">
+    <div id="health-bar-fill"></div>
+  </div>
+
+  <!-- [NEW] 체력이 0이 되면 보이는 화면. 클릭하면 main.js가 처음 자리에서 다시 시작시킨다 -->
+  <div id="game-over-screen" class="is-hidden">
+    <h1>GAME OVER</h1>
+    <p>좀비에게 당했습니다</p>
+    <p>화면을 클릭하면 다시 시작합니다 (설치·파괴한 블록은 그대로 남습니다)</p>
+  </div>
+
   <!-- type="module": 파일 안에서 import를 쓰기 위해 필요하다. Live Server로 열어야 동작한다 -->
   <script type="module" src="main.js"></script>
 </body>

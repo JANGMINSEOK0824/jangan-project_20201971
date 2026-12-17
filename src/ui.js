@@ -1,10 +1,9 @@
 /**
  * ui.js
- * 역할: 게임 화면 위에 겹쳐 보이는 UI를 만들고 갱신한다. 지금은 인벤토리만 있다.
- * 사용처: src/player.js 에서 import 한다.
- * 의존: src/config.js, src/state.js (index.html 에 id가 inventory-bar 인 요소가 있어야 한다)
+ * 역할: 게임 화면 위에 겹쳐 보이는 UI(인벤토리, 체력바, 게임 오버 화면)를 만들고 갱신한다.
+ * 사용처: src/player.js, main.js 에서 import 한다.
+ * 의존: src/config.js, src/state.js (index.html 에 id가 inventory-bar, health-bar, health-bar-fill, game-over-screen 인 요소가 있어야 한다)
  */
-// 파일 전체가 Part 7에서 새로 생겼다
 
 import { CONFIG } from './config.js';
 import { state } from './state.js';
@@ -12,6 +11,10 @@ import { state } from './state.js';
 // ===== 8. 화면 UI =====
 // NOTE: 따옴표 안의 이름은 index.html의 id와 철자가 같아야 한다. 다르면 null이 되어 오류가 난다
 const inventoryBar = document.getElementById('inventory-bar');
+const healthBar = document.getElementById('health-bar'); // [NEW] 체력바 바깥 틀
+const healthBarFill = document.getElementById('health-bar-fill'); // [NEW] 체력만큼 채워지는 빨간 막대
+// [NEW] main.js가 클릭하면 다시 시작하도록 연결하므로 내보낸다
+export const gameOverScreen = document.getElementById('game-over-screen');
 
 // 블록 종류 → 그 종류를 보여 주는 칸. 예: 'wood' → 두 번째 칸
 const slotByType = new Map();
@@ -63,7 +66,22 @@ export function updateInventoryBar() {
   }
 }
 
-/** 인벤토리를 보여 주거나 숨긴다. */
+/** 인벤토리와 체력바를 보여 주거나 숨긴다. 둘 다 게임 중에만 보인다. */
 export function setInventoryVisible(isVisible) {
   inventoryBar.classList.toggle('is-hidden', !isVisible);
+  healthBar.classList.toggle('is-hidden', !isVisible); // [NEW]
+}
+
+/** [NEW] state.health에 맞춰 빨간 막대의 길이를 바꾼다. */
+export function updateHealthBar() {
+  // 체력을 최대 체력에 대한 백분율로 바꾼다. 예: 70 / 100 → 70%
+  const healthPercent = (state.health / CONFIG.PLAYER_MAX_HEALTH) * 100;
+  // 0 ~ 100% 사이로 자른다. 체력이 0보다 작아지거나 최대보다 커져도 막대가 틀을 벗어나지 않는다
+  const clampedPercent = Math.min(Math.max(healthPercent, 0), 100);
+  healthBarFill.style.width = `${clampedPercent}%`;
+}
+
+/** [NEW] 게임 오버 화면을 보여 주거나 숨긴다. */
+export function setGameOverVisible(isVisible) {
+  gameOverScreen.classList.toggle('is-hidden', !isVisible);
 }
