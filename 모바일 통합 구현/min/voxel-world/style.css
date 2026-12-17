@@ -1,0 +1,172 @@
+/*
+ * style.css
+ * 역할: 게임 화면, 시작 안내 화면, 조준점, 인벤토리, 체력바, 게임 오버 화면의 모양을 정한다.
+ * 사용처: index.html 에서 <link> 로 불러온다.
+ */
+
+/* ===== 1. 전체 화면 ===== */
+body {
+  /* 브라우저가 기본으로 넣는 바깥 여백을 없애야 게임 화면이 꽉 찬다 */
+  margin: 0;
+  /* 화면이 살짝 넘쳐도 스크롤바가 생기지 않게 한다 */
+  overflow: hidden;
+  font-family: sans-serif;
+}
+
+/* Three.js가 그림을 그리는 도화지 */
+canvas {
+  /* 기본값(inline)이면 아래쪽에 글자용 빈틈이 생긴다 */
+  display: block;
+}
+
+/* ===== 2. 시작 안내 화면 ===== */
+/* [NEW] 게임 오버 화면도 시작 화면과 같은 모양으로 화면을 덮는다 */
+#start-screen,
+#game-over-screen {
+  /* 게임 화면 위에 겹쳐서 덮는다. inset: 0 은 상하좌우를 모두 화면 끝에 붙인다는 뜻 */
+  position: fixed;
+  inset: 0;
+
+  /* flex: 안의 글자들을 세로로 쌓고 화면 가운데에 놓는다 */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  /* 반투명 검정: 뒤의 하늘과 땅이 비치면서도 흰 글자가 잘 읽힌다 */
+  background: rgba(0, 0, 0, 0.5);
+  color: white;
+  text-align: center;
+
+  /* 클릭할 수 있다는 것을 손가락 모양으로 알려 준다 */
+  cursor: pointer;
+  /* 여러 번 클릭해도 글자가 파랗게 선택되지 않게 한다 */
+  user-select: none;
+}
+
+/* 게임 중에 안내 화면을 숨기는 상태. src/player.js가 붙였다 뗀다 */
+#start-screen.is-hidden,
+#game-over-screen.is-hidden {
+  display: none;
+}
+
+/* [NEW] 게임 오버 화면은 붉게 물들여 시작 화면과 구별한다 */
+#game-over-screen {
+  background: rgba(120, 0, 0, 0.6);
+}
+
+/* ===== 3. 조준점 ===== */
+#crosshair {
+  /* 왼쪽 위 모서리를 화면 정가운데에 둔다. 크기가 없는 점이라 따로 보정하지 않아도 된다 */
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  /* 조준점이 마우스 클릭을 가로채지 않게 한다 */
+  pointer-events: none;
+}
+
+/* 막대 두 개를 겹쳐 + 모양을 만든다. ::before 와 ::after 는 CSS가 덧붙이는 가짜 요소다 */
+#crosshair::before,
+#crosshair::after {
+  content: '';
+  position: absolute;
+  /* 막대의 가운데가 화면 가운데에 오도록 자기 크기의 절반만큼 되돌린다 */
+  transform: translate(-50%, -50%);
+  background: white;
+  /* 하늘처럼 밝은 배경에서도 보이도록 어두운 테두리를 두른다 */
+  box-shadow: 0 0 2px black;
+}
+
+/* 가로 막대 */
+#crosshair::before {
+  width: 20px;
+  height: 2px;
+}
+
+/* 세로 막대 */
+#crosshair::after {
+  width: 2px;
+  height: 20px;
+}
+
+/* 게임 중이 아닐 때 조준점을 숨기는 상태 */
+#crosshair.is-hidden {
+  display: none;
+}
+
+/* ===== 4. 인벤토리 ===== */
+#inventory-bar {
+  /* 화면 아래 가운데에 고정한다. left: 50%만 쓰면 왼쪽 끝이 가운데에 오므로 절반만큼 되돌린다 */
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+
+  /* 칸들을 가로로 나란히 놓는다 */
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  background: rgba(0, 0, 0, 0.5);
+  /* 인벤토리가 마우스 클릭을 가로채지 않게 한다 */
+  pointer-events: none;
+}
+
+/* 게임 중이 아닐 때 인벤토리를 숨기는 상태 */
+#inventory-bar.is-hidden {
+  display: none;
+}
+
+/* 블록 한 종류를 보여 주는 칸. 색과 그림은 src/ui.js가 넣는다 */
+.inventory-slot {
+  width: 56px;
+  height: 56px;
+  /* 테두리까지 포함해 56px로 맞춘다. 그래야 고른 칸의 테두리가 바뀌어도 크기가 그대로다 */
+  box-sizing: border-box;
+  border: 4px solid rgba(255, 255, 255, 0.4);
+  padding: 2px 4px;
+
+  /* 16×16 그림을 칸에 꽉 채우되, 점 사이를 섞지 않아 또렷하게 보이게 한다 */
+  background-size: cover;
+  background-origin: border-box;
+  image-rendering: pixelated;
+
+  /* 칸 번호. 밝은 그림 위에서도 읽히도록 검은 그림자를 두른다 */
+  color: white;
+  font-size: 14px;
+  font-weight: bold;
+  text-shadow: 0 0 3px black, 0 0 3px black;
+}
+
+/* 지금 고른 칸 */
+.inventory-slot.is-selected {
+  border-color: red;
+}
+
+/* ===== 5. 체력바 ===== */
+/* [NEW] 구역 전체가 Part 10에서 새로 생겼다 */
+#health-bar {
+  /* 화면 왼쪽 위에 고정한다 */
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  width: 200px;
+  height: 20px;
+  /* 어두운 바탕 위에 빨간 막대가 줄어들면, 잃은 체력만큼 바탕이 드러난다 */
+  background: rgba(0, 0, 0, 0.5);
+  border: 2px solid white;
+  pointer-events: none;
+}
+
+/* 게임 중이 아닐 때 체력바를 숨기는 상태 */
+#health-bar.is-hidden {
+  display: none;
+}
+
+/* 체력만큼 채워지는 빨간 막대. 너비(width)는 src/ui.js가 % 로 바꾼다 */
+#health-bar-fill {
+  width: 100%;
+  height: 100%;
+  background: red;
+  /* 체력이 줄 때 막대가 툭 끊기지 않고 0.2초 동안 부드럽게 줄어든다 */
+  transition: width 0.2s;
+}
