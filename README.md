@@ -24,11 +24,11 @@
 
 ES 모듈을 쓰기 때문에 파일을 더블클릭해서 열면 동작하지 않고, 웹 서버가 필요합니다.
 
-1. 저장소를 내려받습니다.
+1. 저장소를 내려받습니다. 게임은 `모바일 통합 구현/min/voxel-world` 폴더에 있습니다.
    ```bash
-   git clone https://github.com/JANGMINSEOK0824/voxel-world.git
+   git clone https://github.com/JANGMINSEOK0824/jangan-project_20201971.git
    ```
-2. VS Code에서 폴더를 열고, **Live Server** 확장으로 `index.html`을 엽니다.
+2. VS Code에서 `voxel-world` 폴더를 열고, **Live Server** 확장으로 `index.html`을 엽니다.
    (다른 방법: 폴더에서 `python -m http.server` 실행 후 `http://localhost:8000` 접속)
 3. 화면을 클릭하면 게임이 시작됩니다.
 
